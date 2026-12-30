@@ -94,7 +94,7 @@ function html(){
   if(S.view==='ghost'){const w=c.list.find(x=>x.w===S.g[S.gi]);return `<p class="next">What’s this ghost’s word?${Z('看英文解釋，猜猜這隻小鬼是哪個單字。')}</p><p class="def">${w.def}</p>${zh(ZHC.def[w.w]).replace('"zh"','"zh sm"')}${S.seen[w.w]?`<p>“${w.ex.replace(new RegExp('\\b'+w.w+'\\b','i'),'<b class="blank">?</b>')}”</p>`:''}<div class="opts two">${S.opts.map(o=>`<button data-boo="${o}">${o}</button>`).join('')}</div>`}
   if(how)return `<h2>How to play</h2>${HOW()}<div class="opts"><button class="go" data-how>${CLOSE_}</button>${LANG()}</div>`;
   if(notes)return `<h2>Evidence</h2>${S.done.some(Boolean)?`<ul>${c.steps.map((s,i)=>S.done[i]?`<li>${s.clue}${Z(ZHC.clue[i])}</li>`:'').join('')}</ul>`:`<p>No clues yet. Look at the things in the room.</p>${zh('還沒有線索，去房間裡找找看吧！')}`}<button class="go" data-book>${CLOSE_}</button>`;
-  if(S.view==='intro')return `<h2>Your new case</h2><p>${c.intro}</p>${zh(ZHC.intro)}<h2>How to play</h2>${HOW()}<div class="opts stick"><button class="go" data-start>Go into the room</button>${LANG()}</div>`;
+  if(S.view==='intro')return `<h2>${c.title}</h2><p>${c.intro}</p>${zh(ZHC.intro)}<h2>How to play</h2>${HOW()}<div class="opts stick"><button class="go" data-start>Go into the room</button>${LANG()}</div>`;
   if(S.view==='room'){const i=now(),t=TODO[i];return (S.msg?`<p>${S.msg}</p>`:'')+(S.close||!t?(S.out?'':BACK):`<p class="next"><span class="count">${i+1}/${TODO.length}</span> ${say(t[2])}</p>${zh(say(t[3]))}`)}
   if(S.view==='step'){
     const st=step(), dz=j=>S.found?zh(ZHC.docs[S.step][j]):''; let b=''; // the Chinese of a text comes after its task is done
@@ -120,6 +120,7 @@ function draw(){
   const k=S.view+S.step+notes+how+album+S.gi+S.w+S.sure, top=k===shown?panel.scrollTop:0; shown=k;
   panel.innerHTML=html(); panel.scrollTop=top;
   $('#bag').innerHTML=(S.small?`<img src="${TEX.key1}" alt="small key">`:'')+(S.gold?`<img src="${TEX.key2}" alt="gold key">`:'');
+  $('h1').textContent=S.view==='intro'?'Cambridge Room':c.title; // the game's name, then the case's
   $('#clock').hidden=!S.t0; if(S.t0)$('#clock').textContent=clock();
   $('#book').hidden=!S.t0||S.view==='end'; $('#book').textContent=`Evidence ${S.done.filter(Boolean).length}/${c.steps.length}`;
   $('#jar').hidden=!S.t0||!roam()||!!S.out; $('#jar b').textContent=S.caught?.length||0; $('#jar').setAttribute('aria-label',`Ghost jar: ${S.caught?.length||0} words`); $('#jar').style.setProperty('--full',Math.min(1,(S.caught?.length||0)/c.list.length));
