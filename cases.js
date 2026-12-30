@@ -12,7 +12,7 @@ const KET1 = [
 {
 "w": "aged",
 "ipa": "edʒd",
-"zh": "年齡為……的",
+"zh": "……歲的",
 "ex": "This swimming class is for children aged six to ten who want to learn to swim.",
 "def": "having this number of years"
 },

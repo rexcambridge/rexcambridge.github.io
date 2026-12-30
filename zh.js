@@ -1,4 +1,4 @@
-/* Chinese for the KET Unit 1 case. The example sentences are the teacher's own translations. */
+/* Chinese for the KET Unit 1 case. The example sentences are the teacher's translations; aged and brave were reworded. */
 const ZHC = {
  "intro": "今天是 Grace 的生日派對。下午兩點半，客廳桌上還放著一個藍色小盒子，到了三點卻不見了！你走進客廳找盒子，突然「喀嚓」一聲，有人把門鎖上，燈也熄了。快找線索逃出去，再揪出說謊的人！",
  "head": [
@@ -74,11 +74,11 @@ const ZHC = {
  "proofHint": "Leo 說自己那時候在哪裡？那個時間進得去嗎？",
  "end": "「對不起！我只是想看看那枚戒指，結果不小心掉到窗外去了。我很害怕，就把盒子藏起來，還把門鎖上。戒指掉在草地上，拜託幫我一起找！」",
  "ex": {
-  "aged": "這堂游泳課是為想學習游泳的六至十歲兒童開設的。",
+  "aged": "這堂游泳課是開給六到十歲、想學游泳的小朋友的。",
   "alone": "我妹妹昨晚獨自待在家裡，因為我父母外出吃晚餐。",
   "belong": "桌上的這些英文書是我哥哥的，他喜歡在睡前閱讀。",
   "birth": "加入社團之前，請在這張表格上填寫你的全名及出生日期。",
-  "brave": "這位勇敢的男孩幫助一個小女孩在上學途中穿越繁忙的街道。",
+  "brave": "這個勇敢的男孩幫一個小女孩在上學途中過馬路，那條街車子很多。",
   "careful": "在交通尖峰時段騎自行車行經繁忙的街道時，你必須小心。",
   "celebrate": "每年我們一家人通常會去一家不錯的餐廳，一起慶祝我的生日。",
   "congratulations": "恭喜你在上星期五學校舉辦的英語歌唱比賽中贏得第一名！",
