@@ -7,6 +7,8 @@ const WX=11, WZ=3.5, H=6.2;
 
 async function start(){
 const IMG={}; await Promise.all(Object.entries(TEX).map(async([k,v])=>IMG[k]=await load(v)));
+// what he has bought in the shop
+[IMG.f_body,IMG.f_back]=await Promise.all([Fox.dress(IMG.f_body),Fox.dress(IMG.f_back,true)]); const BIG=Progress.wears('torch2');
 const gl=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 gl.setPixelRatio(Math.min(devicePixelRatio||1,2)); gl.shadowMap.enabled=true; gl.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(38,1,.3,90);
@@ -117,7 +119,7 @@ function pose(a){
   const hx=me.x-me.flip*.85*(up?.3:1),t=torch.target.position;torch.position.set(hx,1.5,me.z+(up?-.4:.35));
   // in a close-up the torch shines on the thing itself
   if(focus){const [c,d]=VIEWS[focus];torch.position.copy(V(...d)).normalize().multiplyScalar(4.6).add(V(...c));torch.position.y+=.6;t.set(...c);torch.angle=.62;torch.intensity=20;torch.target.updateMatrixWorld();lamp.position.set(c[0],3.6,c[2]+4);return false}
-  torch.angle=.5;torch.intensity=42;
+  torch.angle=BIG?.66:.5;torch.intensity=BIG?62:42;
   t.lerp(V(me.x+me.dx*4,up?2.6:1.5-Math.abs(me.dz)*.9,me.z+me.dz*4),Math.min(1,a*1.3));torch.target.updateMatrixWorld();lamp.position.set(me.x,3.6,me.z+2.4);
   return Math.abs(me.flip-puppet.scale.x)>.02||t.distanceTo(V(me.x+me.dx*4,up?2.6:1.5-Math.abs(me.dz)*.9,me.z+me.dz*4))>.05}
 

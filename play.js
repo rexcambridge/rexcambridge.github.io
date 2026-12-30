@@ -6,7 +6,6 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], p
 const c=CASE, ui=c.ui, tell=k=>ui[k][0]+Z(ui[k][1]);
 // Chinese: always written into the page, hidden by the class "en" on the body
 const zh=t=>`<p class="zh" lang="zh-Hant-TW">${t}</p>`, Z=t=>`<span class="zh" lang="zh-Hant-TW">${t}</span>`, B=(e,t)=>`${e} <span class="zi" lang="zh-Hant-TW">${t}</span>`;
-const NEXT=UNITS.some(u=>u.n===UNIT+1&&u.title);
 const word=w=>c.list.find(x=>x.w===w), mean=w=>`${w} 是「${word(w).zh}」`;
 // which thing opens which step of the case
 const AT={sign:0,rug:1,photos:2,cupboard:3,gift:4};
@@ -103,7 +102,7 @@ function html(){
     if(S.sure)return `<h2>${c.suspects[c.guilty].n} isn’t telling the truth.</h2><p class="task">Which fact proves it?</p>${zh('哪一條線索可以證明 ${c.suspects[c.guilty].n} 在說謊？')}<div class="opts col">${c.proof.opts.map((o,i)=>`<button data-proof="${i}">${o}${Z(ZHC.proof[i])}</button>`).join('')}</div>${fb()}`;
     return `<h2>You escaped in ${clock()}!</h2><p class="task">Who isn’t telling the truth? You can look at the evidence again.</p>${zh('三個人裡面，有一個人在說謊！可以按 Evidence 再看一次線索。點那個人的照片，再按下面的按鈕。')}<div class="sus">${c.suspects.map((s,i)=>`<button data-sus="${i}" class="${S.sus===i?'sel':''}">${photo(i)}</button>`).join('')}</div>${fb()}<button class="go" data-accuse ${S.sus==null?'disabled':''}>${B('This is the liar','就是這個人！')}</button>`}
   if(S.view==='report'){const w=c.words[S.w];return `<h2>Write your report</h2><p class="task">Word ${S.w+1} of ${c.words.length}. Which word means this?</p>${zh('看英文解釋，選出正確的單字。')}<div class="doc"><p>${w[1]}${Z(ZHC.def[w[0]]).replace('"zh"','"zh sm"')}</p></div><div class="opts">${mix(c.words.length,S.w).map(i=>`<button data-word="${i}">${c.words[i][0]}</button>`).join('')}</div>${fb()}`}
-  return `<h2>Case closed</h2>${stars()}<div class="doc who">${photo(c.guilty)}<div><p>${c.end}</p>${zh(ZHC.end)}</div></div><div class="opts"><button class="go" data-home>${B(NEXT?'Next case':'Back to the case board',NEXT?'下一個案子':'回到案件牆')}</button><button data-again>${B('Play again','再玩一次')}</button>${LANG()}</div><h2 style="margin-top:20px">Words from this case</h2><div class="words">${c.list.map(w=>`<p><b>${w.w}</b> [${w.ipa}]${S.caught?.includes(w.w)?' <span class="got">caught</span>':''}<br>${w.def}${Z(w.zh)}</p>`).join('')}</div>`}
+  return `<h2>Case closed</h2>${stars()}<p class="paid"><i class="coin" aria-hidden="true">★</i>+${S.paid||0} points${Z(`拿到 ${S.paid||0} 點！回偵探社的道具店買東西吧。`)}</p><div class="doc who">${photo(c.guilty)}<div><p>${c.end}</p>${zh(ZHC.end)}</div></div><div class="opts"><button class="go" data-home>${B('Back to your agency','回到偵探社')}</button><button data-again>${B('Play again','再玩一次')}</button>${LANG()}</div><h2 style="margin-top:20px">Words from this case</h2><div class="words">${c.list.map(w=>`<p><b>${w.w}</b> [${w.ipa}]${S.caught?.includes(w.w)?' <span class="got">caught</span>':''}<br>${w.def}${Z(w.zh)}</p>`).join('')}</div>`}
 let shown='';
 function draw(){
   document.body.classList.toggle('en',!!S.en);panel.classList.toggle('tall',S.view==='intro');
@@ -181,7 +180,7 @@ document.addEventListener('click',e=>{
   else if('sus' in d){S.sus=+d.sus;S.msg='';draw()}
   else if('accuse' in d){if(S.sus===c.guilty){S.sure=true;S.msg='';draw()}else miss(c.alibi[S.sus]+Z(ZHC.alibi[S.sus]))}
   else if('proof' in d)+d.proof===c.proof.a?view('report'):miss(c.proof.hint+Z(ZHC.proofHint));
-  else if('word' in d){if(+d.word!==S.w)miss('Not that one. Try again.'+Z(`${mean(c.words[+d.word][0])}，不對喔！再試一次。`));else if(++S.w===c.words.length){Progress.save(UNIT,score());view('end')}else{const w=c.words[S.w-1][0];S.good=true;S.msg=`Yes! “${w}”`+Z(`答對了！${mean(w)}。`);draw()}}
+  else if('word' in d){if(+d.word!==S.w)miss('Not that one. Try again.'+Z(`${mean(c.words[+d.word][0])}，不對喔！再試一次。`));else if(++S.w===c.words.length){S.paid=Progress.finish(UNIT,score(),S.caught.length);view('end')}else{const w=c.words[S.w-1][0];S.good=true;S.msg=`Yes! “${w}”`+Z(`答對了！${mean(w)}。`);draw()}}
   else if(b.id==='board'||'home' in d){if(S.view==='end'||!S.t0||leave)return location.href='./';leave=true;notes=how=album=false;draw()}
   else if('stay' in d){leave=false;draw()}
   else if('again' in d){hot?.snapshot?.(()=>({}));location.reload()}});
