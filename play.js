@@ -1,20 +1,17 @@
 /* The game: which thing in the 3D room opens which task of the case, and everything in the paper panel.
-   The words, stories and answers are in cases.js. The room itself is in room.js. */
+   The words, stories and answers are in unit1.js, unit2.js ... The room itself is in room.js.
+   index.html loads one unit at a time (window.UNIT). */
 {
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], panel=$('#panel');
-const c=CASES[0];
+const c=CASE, ui=c.ui, tell=k=>ui[k][0]+Z(ui[k][1]);
 // Chinese: always written into the page, hidden by the class "en" on the body
 const zh=t=>`<p class="zh" lang="zh-Hant-TW">${t}</p>`, Z=t=>`<span class="zh" lang="zh-Hant-TW">${t}</span>`, B=(e,t)=>`${e} <span class="zi" lang="zh-Hant-TW">${t}</span>`;
+const NEXT=UNITS.some(u=>u.n===UNIT+1&&u.title);
 const word=w=>c.list.find(x=>x.w===w), mean=w=>`${w} 是「${word(w).zh}」`;
 // which thing opens which step of the case
-const AT={kitchen:0,rug:1,photos:2,cupboard:3,gift:4};
-c.steps[2].head='What the three friends say';
-c.steps[2].task='Read the notes behind the photos. Choose the right word for each space.';
-c.steps[3].task='You find a book of messages. Choose the missing word in each message.';
-c.steps[1].clue+=' The footprints go to the coats.';
-c.intro=c.intro.replace('behind you.','behind you, and the lights go out.');
+const AT={sign:0,rug:1,photos:2,cupboard:3,gift:4};
 // S: everything about this game. view: intro, room, step, door, accuse, report, end
-let S={view:'intro',miss:0,done:[],small:0,gold:0,cup:0,box:0,out:0}, notes=false, how=false, album=false, busy=false;
+let S={en:Progress.en(),view:'intro',miss:0,done:[],small:0,gold:0,cup:0,box:0,out:0}, notes=false, how=false, album=false, leave=false, busy=false;
 const left=()=>c.steps.filter((s,i)=>!S.done[i]).length, step=()=>c.steps[S.step];
 const score=()=>S.miss<=3?3:S.miss<=7?2:1, stars=()=>`<p class="stars" role="img" aria-label="${score()} of 3 stars">${'★'.repeat(score())}<span>${'★'.repeat(3-score())}</span></p>`;
 const clock=()=>{const t=Math.floor(((S.t1||Date.now())-S.t0)/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
@@ -23,9 +20,8 @@ const mix=(n,s)=>[...Array(n).keys()].sort((a,b)=>((a*7+s*5+3)%11)-((b*7+s*5+3)%
 
 /* ---------- word ghosts: every word of the unit is a ghost ---------- */
 const NEED=10; // so many ghosts give enough light for the lock
-const KIND={aged:'a',alone:'a',brave:'a',careful:'a',fair:'a',kind:'a',lazy:'a',married:'a',polite:'a',shy:'a',single:'a',belong:'v',celebrate:'v',invite:'v',congratulations:'v'};
-// words whose meanings are too close to stand side by side
-const CLOSE=[['kind','polite','fair'],['alone','single'],['partner','member','penfriend']];
+const KIND={}; for(const k of['a','v'])ui[k].split(' ').forEach(w=>KIND[w]=k);
+const CLOSE=ui.close;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function hauntStart(){S.caught=[];S.queue=shuffle(c.list.map(w=>w.w));S.g=[null,null,null];S.seen={};refill()}
 function refill(){S.g.forEach((w,i)=>{if(!w&&S.queue.length){S.g[i]=S.queue.shift();Room.ghost(i)}})}
@@ -38,21 +34,14 @@ function answer(o){const i=S.gi,w=S.g[i],d=c.list.find(x=>x.w===w);busy=true;
 /* ---------- what to do next: always on the panel, with an arrow in the room ---------- */
 // [done?, thing, English, Chinese]
 const TODO=[
-  [()=>S.done[0],'kitchen','Walk to the orange door and read the sign.','走到橘色的門前面，看看門上的告示。'],
-  [()=>S.done[1],'rug','Walk to the rug and look at the footprints.','走到地毯那邊，看看上面的腳印。'],
-  [()=>S.small,'small','Walk to the coats and look for the small key.','走到外套那邊，找找看小鑰匙。'],
-  [()=>S.done[2],'photos','Walk to the photos of the three friends.','走到三個朋友的照片前面看一看。'],
-  [()=>S.done[3],'cupboard','Open the cupboard with the small key.','走到櫃子前面，用小鑰匙打開它。'],
-  [()=>S.gold,'gold','Take the gold key from the cupboard.','把櫃子裡的金鑰匙拿走。'],
-  [()=>S.done[4],'gift','Open the blue box with the gold key.','走到藍色盒子前面，用金鑰匙打開它。'],
+  [()=>S.done[0],'sign'],[()=>S.done[1],'rug'],[()=>S.small,'small'],[()=>S.done[2],'photos'],[()=>S.done[3],'cupboard'],[()=>S.gold,'gold'],[()=>S.done[4],'gift'],
   [()=>S.caught.length>=NEED,'ghost',()=>`Catch ${NEED-S.caught.length} more word ghost${NEED-S.caught.length>1?'s':''} to light the door lock.`,()=>`再抓 ${NEED-S.caught.length} 隻單字小鬼，瓶子就夠亮，可以照亮門鎖了。`],
-  [()=>S.out,'exit','You have all the clues! Go to the green door and use the code.','線索都找齊了！走到綠色的門前面輸入密碼。']];
+  [()=>S.out,'exit']].map(t=>t[2]?t:[...t,...ui.todo[t[1]]]);
 const now=()=>TODO.findIndex(t=>!t[0]()), say=t=>typeof t==='function'?t():t, target=()=>{const t=TODO[now()];return t&&(t[1]==='ghost'?(Room.ghostAny()<0?null:'ghost'+Room.ghostAny()):t[1])};
-const ZH=['讀一讀門上的告示，哪一句是對的？','句子裡少了哪個單字？選對了，腳印就會往前走一步。','先點空格，再點下面的單字。全部填好後按 Check。','句子裡少了哪個單字？','紅色字母是單字的第一個字母。把整個單字打出來，再按 Check。'];
+const ZH=ui.task;
 const HOW=()=>`<ol><li>Walk with the round stick, or tap where you want to go. (Computer: arrow keys.)${zh('推左下角的搖桿走路，也可以直接點想去的地方。用電腦玩就按方向鍵。')}</li><li>Go to the red sign and tap the round button. Find the clues and get out!${zh('走到寫著「這裡」的紅色標示，再按右下角的圓形按鈕。找齊線索就能逃出去！')}</li><li>Catch word ghosts on the way. Pick the right word to put them in your jar.${zh('路上會遇到單字小鬼，選對單字就能把牠們收進瓶子。')}</li></ol>`;
 const LANG=()=>`<button data-lang>${S.en?'顯示中文說明':'English only'}</button>`;
-const roam=()=>S.view==='room'&&!notes&&!how&&!album;
-const stage=()=>roam()||S.view==='ghost'&&!notes&&!how&&!album;
+const plain=()=>!notes&&!how&&!album&&!leave, roam=()=>S.view==='room'&&plain(), stage=()=>roam()||S.view==='ghost'&&plain();
 window.canWalk=()=>roam()&&!busy&&!S.out;
 // things he has finished with: he walks past them
 window.passBy=n=>n==='rug'&&!!S.done[1]||n==='small'&&!!S.small;
@@ -90,6 +79,7 @@ const text=t=>gloss(t).replace(/\{(\d+)\}/g,(m,i)=>gap(+i));
 const fb=()=>`<p class="fb ${S.good?'good':''}">${S.msg||''}</p>`;
 const BACK=`<button data-room>${B('Back to the room','回到房間')}</button>`, CLOSE_=`${B('Close','關閉')}`;
 function html(){
+  if(leave)return `<h2>Leave this case?</h2><p>You will have to start it again.</p>${zh('要離開這個案子嗎？下次要從頭開始喔！')}<div class="opts"><button class="go" data-stay>${B('Stay','留下來')}</button><button data-home>${B('Leave','離開')}</button></div>`;
   if(album)return `<h2>Ghost jar</h2><p class="task">${S.caught.length} of ${c.list.length} words</p>${zh('抓到的單字都會收在這裡。')}<div class="words">${c.list.filter(w=>S.caught.includes(w.w)).map(w=>`<p><b>${w.w}</b> [${w.ipa}]<br>${w.def}${Z(w.zh)}</p>`).join('')||`<p>The jar is empty. Catch some ghosts!</p>${zh('瓶子還是空的，快去抓小鬼吧！')}`}</div><button class="go" data-jar>${CLOSE_}</button>`;
   if(S.view==='ghost'){const w=c.list.find(x=>x.w===S.g[S.gi]);return `<p class="next">What’s this ghost’s word?${Z('看英文解釋，猜猜這隻小鬼是哪個單字。')}</p><p class="def">${w.def}</p>${zh(ZHC.def[w.w]).replace('"zh"','"zh sm"')}${S.seen[w.w]?`<p>“${w.ex.replace(new RegExp('\\b'+w.w+'\\b','i'),'<b class="blank">?</b>')}”</p>`:''}<div class="opts two">${S.opts.map(o=>`<button data-boo="${o}">${o}</button>`).join('')}</div>`}
   if(how)return `<h2>How to play</h2>${HOW()}<div class="opts"><button class="go" data-how>${CLOSE_}</button>${LANG()}</div>`;
@@ -110,17 +100,17 @@ function html(){
     return `<h2>${st.head}${Z(ZHC.head[S.step])}</h2><p class="task">${st.task}</p>${S.found||S.k?'':zh(ZH[S.step])}${b}${st.type==='trail'&&S.good&&!S.found?'':fb()}<div class="opts">${S.found?BACK.replace('data-room','class="go" data-room'):(st.gaps?`<button class="go" data-check>${B('Check','對答案')}</button>`+(S.tries>=3?`<button data-show>${B('Show me the answers','看答案')}</button>`:''):'')+BACK}</div>`}
   if(S.view==='door')return `<h2>The door</h2><p class="task">Answer the three questions. The answers make the code.</p>${zh(left()?'三題的答案照順序排好，就是密碼。先找齊線索再回來吧！':'三題的答案照順序排好，就是三位數密碼。忘記的話，可以按 Evidence 看線索。')}<ol>${c.door.q.map((q,i)=>`<li>${q}${Z(ZHC.door[i])}</li>`).join('')}</ol>${!left()&&S.caught.length<NEED?`<p>The lock is dark. Catch ${NEED-S.caught.length} more ghosts to light it.</p>${zh('門鎖太暗了，看不清楚。再多抓幾隻單字小鬼吧！')}`:left()?`<p>You need ${left()} more ${left()===1?'clue':'clues'} before you can try the code.</p>${zh(`再找 ${left()} 條線索，就可以輸入密碼了。`)}`:`<div class="pad"><p class="lcd" aria-label="Code">${[0,1,2].map(i=>`<span>${S.pin[i]??'–'}</span>`).join('')}</p><div>${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-pin="${n}">${n}</button>`).join('')}<button class="wide" data-pin="x">${B('Clear','清除')}</button></div></div>`}${fb()}${BACK}`;
   if(S.view==='accuse'){
-    if(S.sure)return `<h2>Leo isn’t telling the truth.</h2><p class="task">Which fact proves it?</p>${zh('哪一條線索可以證明 Leo 在說謊？')}<div class="opts col">${c.proof.opts.map((o,i)=>`<button data-proof="${i}">${o}${Z(ZHC.proof[i])}</button>`).join('')}</div>${fb()}`;
+    if(S.sure)return `<h2>${c.suspects[c.guilty].n} isn’t telling the truth.</h2><p class="task">Which fact proves it?</p>${zh('哪一條線索可以證明 ${c.suspects[c.guilty].n} 在說謊？')}<div class="opts col">${c.proof.opts.map((o,i)=>`<button data-proof="${i}">${o}${Z(ZHC.proof[i])}</button>`).join('')}</div>${fb()}`;
     return `<h2>You escaped in ${clock()}!</h2><p class="task">Who isn’t telling the truth? You can look at the evidence again.</p>${zh('三個人裡面，有一個人在說謊！可以按 Evidence 再看一次線索。點那個人的照片，再按下面的按鈕。')}<div class="sus">${c.suspects.map((s,i)=>`<button data-sus="${i}" class="${S.sus===i?'sel':''}">${photo(i)}</button>`).join('')}</div>${fb()}<button class="go" data-accuse ${S.sus==null?'disabled':''}>${B('This is the liar','就是這個人！')}</button>`}
   if(S.view==='report'){const w=c.words[S.w];return `<h2>Write your report</h2><p class="task">Word ${S.w+1} of ${c.words.length}. Which word means this?</p>${zh('看英文解釋，選出正確的單字。')}<div class="doc"><p>${w[1]}${Z(ZHC.def[w[0]]).replace('"zh"','"zh sm"')}</p></div><div class="opts">${mix(c.words.length,S.w).map(i=>`<button data-word="${i}">${c.words[i][0]}</button>`).join('')}</div>${fb()}`}
-  return `<h2>Case closed</h2>${stars()}<div class="doc who">${photo(c.guilty)}<div><p>${c.end}</p>${zh(ZHC.end)}</div></div><div class="opts"><button class="go" data-again>${B('Play again','再玩一次')}</button>${LANG()}</div><h2 style="margin-top:20px">Words from this case</h2><div class="words">${c.list.map(w=>`<p><b>${w.w}</b> [${w.ipa}]${S.caught?.includes(w.w)?' <span class="got">caught</span>':''}<br>${w.def}${Z(w.zh)}</p>`).join('')}</div>`}
+  return `<h2>Case closed</h2>${stars()}<div class="doc who">${photo(c.guilty)}<div><p>${c.end}</p>${zh(ZHC.end)}</div></div><div class="opts"><button class="go" data-home>${B(NEXT?'Next case':'Back to the case board',NEXT?'下一個案子':'回到案件牆')}</button><button data-again>${B('Play again','再玩一次')}</button>${LANG()}</div><h2 style="margin-top:20px">Words from this case</h2><div class="words">${c.list.map(w=>`<p><b>${w.w}</b> [${w.ipa}]${S.caught?.includes(w.w)?' <span class="got">caught</span>':''}<br>${w.def}${Z(w.zh)}</p>`).join('')}</div>`}
 let shown='';
 function draw(){
   document.body.classList.toggle('en',!!S.en);panel.classList.toggle('tall',S.view==='intro');
-  const k=S.view+S.step+notes+how+album+S.gi+S.w+S.sure, top=k===shown?panel.scrollTop:0; shown=k;
+  const k=S.view+S.step+notes+how+album+leave+S.gi+S.w+S.sure, top=k===shown?panel.scrollTop:0; shown=k;
   panel.innerHTML=html(); panel.scrollTop=top;
   $('#bag').innerHTML=(S.small?`<img src="${TEX.key1}" alt="small key">`:'')+(S.gold?`<img src="${TEX.key2}" alt="gold key">`:'');
-  $('h1').textContent=S.view==='intro'?'Cambridge Room':c.title; // the game's name, then the case's
+  $('h1').textContent=c.title;
   $('#clock').hidden=!S.t0; if(S.t0)$('#clock').textContent=clock();
   $('#book').hidden=!S.t0||S.view==='end'; $('#book').textContent=`Evidence ${S.done.filter(Boolean).length}/${c.steps.length}`;
   $('#jar').hidden=!S.t0||!roam()||!!S.out; $('#jar b').textContent=S.caught?.length||0; $('#jar').setAttribute('aria-label',`Ghost jar: ${S.caught?.length||0} words`); $('#jar').style.setProperty('--full',Math.min(1,(S.caught?.length||0)/c.list.length));
@@ -137,7 +127,7 @@ const room=(msg='',close=false)=>{Object.assign(S,{view:'room',msg,close});if(!c
 function view(v,extra={}){Object.assign(S,{view:v,msg:'',good:false,found:false,val:[],ok:[],k:0,tries:0,pin:'',sus:null,sure:false,w:0,act:null},extra);
   if(v==='step'){if(S.done[S.step]){S.found=true;S.k=step().items?.length;step().gaps?.forEach((g,i)=>{S.val[i]=g.ans?g.ans[0]:g.a;S.ok[i]=true})}else S.act=open1()}
   draw()}
-function found(){S.done[S.step]=true;S.found=S.good=true;S.msg='New clue: '+step().clue+Z('新線索：'+ZHC.clue[S.step]);if(S.step===3&&!S.gold)S.msg+=' And something in the cupboard is shining!'+Z('櫃子裡還有東西在發亮！');draw();panel.scrollTop=1e5}
+function found(){S.done[S.step]=true;S.found=S.good=true;S.msg='New clue: '+step().clue+Z('新線索：'+ZHC.clue[S.step]);if(S.step===3&&!S.gold)S.msg+=' '+tell('cupShine');draw();panel.scrollTop=1e5}
 function miss(m){S.miss++;S.good=false;S.msg=m;draw();$('.fb')?.scrollIntoView({block:'nearest'})}
 function check(){
   const g=step().gaps, e=g.findIndex((x,i)=>!S.ok[i]&&(S.val[i]==null||S.val[i]===''));
@@ -151,34 +141,34 @@ function pin(k){S.msg='';S.pin=k==='x'?'':S.pin+k;if(S.pin.length<3)return draw(
   S.pin='';miss('The door doesn’t open. '+c.door.hint+Z('門打不開。'+ZHC.doorHint))}
 window.onRoomTap=n=>{
   if(n.startsWith('ghost')){const i=+n[5];return !busy&&S.view==='room'&&S.g[i]&&meet(i)}
-  if(busy||!['room','step','door'].includes(S.view)||S.out)return; notes=how=album=false;
+  if(busy||!['room','step','door'].includes(S.view)||S.out)return; notes=how=album=leave=false;
   const wait=(f,then)=>{busy=true;f(()=>{busy=false;then()})}, go=i=>view('step',{step:i});
   if(n==='fox'){Room.wobble('fox');return room('“Good detectives look at everything from every side,” says Inspector Fox.'+Z('狐狸探長說：「厲害的偵探會從各個角度仔細看。」'))}
-  if(n==='small'&&S.small){return room('There are only coats here now.'+Z('這裡只剩外套了。'))}
+  if(n==='small'&&S.small){return room(tell('smallGone'))}
   if(n==='gold'&&(!S.cup||S.gold))n='cupboard';
-  if(n==='cake')return room('A birthday cake with five candles. Please don’t eat the evidence!'+Z('插著五根蠟燭的生日蛋糕。這是證物，不可以偷吃喔！'));
-  if(n==='small'){room('Let’s look in the coats …'+Z('找找看外套裡有什麼……'));return wait(Room.takeSmall,()=>{S.small=1;room('You found a small key!'+Z('你找到小鑰匙了！'))})}
+  if(n==='extra')return room(tell('extra'));
+  if(n==='small'){room(tell('smallLook'));return wait(Room.takeSmall,()=>{S.small=1;room('You found a small key!'+Z('你找到小鑰匙了！'))})}
   if(n==='gold'){room('Something is shining!'+Z('有東西在發亮！'),true);Room.look('cupboard');return wait(Room.takeGold,()=>{S.gold=1;room('You found a gold key!'+Z('你找到金鑰匙了！'))})}
   if(n==='cupboard'){
-    if(!S.small)return room('The cupboard is locked. You need a small key.'+Z('櫃子鎖住了，要先找到小鑰匙。'));
+    if(!S.small)return room(tell('cupLocked'));
     if(S.done[3]&&!S.gold)return onRoomTap('gold');
     Room.look(n);if(!S.cup){room('The small key works!'+Z('用小鑰匙打開了！'),true);return wait(Room.openCupboard,()=>{S.cup=1;go(3)})}
     return go(3)}
   if(n==='gift'){
-    if(!S.gold)return room('It’s the blue box! But it’s locked. You need a gold key.'+Z('是藍色盒子！可是鎖住了，要先找到金鑰匙。'));
+    if(!S.gold)return room(tell('giftLocked'));
     Room.look(n);if(!S.box){room('The gold key works!'+Z('用金鑰匙打開了！'),true);return wait(Room.openGift,()=>{S.box=1;go(4)})}
     return go(4)}
   Room.look(n);if(n==='exit')return view('door');
   go(AT[n])};
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||busy)return;const d=b.dataset;
-  if(b.id==='book'||'book' in d){notes=!notes;how=album=false;draw()}
-  else if(b.id==='jar'||'jar' in d){album=!album;notes=how=false;draw()}
+  if(b.id==='book'||'book' in d){notes=!notes;how=album=leave=false;draw()}
+  else if(b.id==='jar'||'jar' in d){album=!album;notes=how=leave=false;draw()}
   else if('boo' in d)answer(d.boo);
-  else if(b.id==='help'||'how' in d){how=!how;notes=album=false;draw()}
+  else if(b.id==='help'||'how' in d){how=!how;notes=album=leave=false;draw()}
   else if(b.id==='act')lookHere();
   else if(b.id==='way'){const n=target();n&&Room.goTo(n)}
-  else if('lang' in d){S.en=!S.en;draw()}
+  else if('lang' in d){S.en=!S.en;Progress.lang(S.en);draw()}
   else if('start' in d){S.t0=Date.now();hauntStart();room()}
   else if('room' in d)room();
   else if('gap' in d){S.act=+d.gap;draw()}
@@ -191,7 +181,9 @@ document.addEventListener('click',e=>{
   else if('sus' in d){S.sus=+d.sus;S.msg='';draw()}
   else if('accuse' in d){if(S.sus===c.guilty){S.sure=true;S.msg='';draw()}else miss(c.alibi[S.sus]+Z(ZHC.alibi[S.sus]))}
   else if('proof' in d)+d.proof===c.proof.a?view('report'):miss(c.proof.hint+Z(ZHC.proofHint));
-  else if('word' in d){if(+d.word!==S.w)miss('Not that one. Try again.'+Z(`${mean(c.words[+d.word][0])}，不對喔！再試一次。`));else if(++S.w===c.words.length)view('end');else{const w=c.words[S.w-1][0];S.good=true;S.msg=`Yes! “${w}”`+Z(`答對了！${mean(w)}。`);draw()}}
+  else if('word' in d){if(+d.word!==S.w)miss('Not that one. Try again.'+Z(`${mean(c.words[+d.word][0])}，不對喔！再試一次。`));else if(++S.w===c.words.length){Progress.save(UNIT,score());view('end')}else{const w=c.words[S.w-1][0];S.good=true;S.msg=`Yes! “${w}”`+Z(`答對了！${mean(w)}。`);draw()}}
+  else if(b.id==='board'||'home' in d){if(S.view==='end'||!S.t0||leave)return location.href='./';leave=true;notes=how=album=false;draw()}
+  else if('stay' in d){leave=false;draw()}
   else if('again' in d){hot?.snapshot?.(()=>({}));location.reload()}});
 document.addEventListener('input',e=>{if(e.target.dataset.i)S.val[e.target.dataset.i]=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.i){const n=$$('#panel input:not(:disabled)'),k=n.indexOf(e.target);if(n[k+1]&&!n[k+1].value)n[k+1].focus();else check()}});
