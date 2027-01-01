@@ -2,15 +2,14 @@
    The address decides what opens: "/" is the agency, "/?unit=2" is a case.  "?all" there opens every case and gives 999 points (for teachers).
    To add a unit: write unitN.js, make img/caseN.webp, and give it a line here. */
 const UNITS=[
-  {n:1,title:'The Birthday Present',name:'People and Relationships',zh:'人物與人際關係',files:['unit1.js']},
-  {n:2,title:'The Lucky Star',name:'Feelings and Emotions',zh:'情緒與感受',files:['unit2.js']},
-  {n:3}]; // no title yet: "coming soon"
+  {n:1,title:'The Party Invitation',name:'Family and Friends',zh:'家庭與朋友',files:['flyers1.js']},
+  {n:2}]; // no title yet: "coming soon"
 const V_='?v=10';
 /* ---------- what the player has: kept on this device only ---------- */
 const Progress=(()=>{
   const params=new URLSearchParams(location.search);let all=params.has('all');try{if(all)sessionStorage.setItem('cambridge-room','all');all=all||sessionStorage.getItem('cambridge-room')==='all'}catch(e){}
   // "?all" has its own record with a lot of points, so a teacher who looks round doesn't change a child's record
-  const K=all?'cambridge-room-teacher':'cambridge-room';let old=null;try{old=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  const K=all?'cambridge-run-teacher':'cambridge-run';let old=null;try{old=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
   const d={stars:{},en:false,own:[],wear:[],name:'',...old};
   d.points??=all?999:Object.values(d.stars).reduce((n,s)=>n+30+10*s,0);
   const keep=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}};
