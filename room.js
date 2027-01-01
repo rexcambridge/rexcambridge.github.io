@@ -168,12 +168,14 @@ const pts=new Map(); let moved=0; const ray=new THREE.Raycaster();
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0});
 canvas.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(p)moved=Math.max(moved,Math.hypot(e.clientX-p[0],e.clientY-p[1]))});
 const up=e=>{if(!pts.delete(e.pointerId)||e.type!=='pointerup'||moved>14||!window.canWalk?.())return;
+  // a finger is bigger than a ghost: a tap close to one counts
+  {let b=-1,m=70;ghosts.forEach((g,i)=>{if(ghostFar(g)>98)return;const q=R3.at('ghost'+i),d=Math.hypot(q.x-e.clientX,q.y-e.clientY);if(d<m){m=d;b=i}});if(b>=0)return R3.goTo('ghost'+b,()=>window.onRoomTap?.('ghost'+b))}
   ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
   for(const h of ray.intersectObjects(scene.children,true)){
     // look through the empty parts of a cut-out
     const m=h.object.material;if(m.alphaTest&&h.uv){const i=m.map.image,c=up.c||(up.c=document.createElement('canvas').getContext('2d',{willReadFrequently:true}));c.canvas.width=c.canvas.height=1;c.drawImage(i,-h.uv.x*i.width,-(1-h.uv.y)*i.height);if(c.getImageData(0,0,1,1).data[3]<100)continue}
     let o=h.object,ok=true;for(let q=o;q;q=q.parent)ok=ok&&q.visible;if(!ok)continue;
-    while(o&&!o.userData.act)o=o.parent;const n=o?.userData.act;if(n&&!window.passBy?.(n))return R3.goTo(n,()=>window.onRoomTap?.(n));const q=h.point;return walkTo(q.x,q.z<-3?-1.8:q.z)}};
+    while(o&&!o.userData.act)o=o.parent;const n=o?.userData.act;if(SPOT[n])return R3.goTo(n);const q=h.point;return walkTo(q.x,q.z<-3?-1.8:q.z)}};
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 const keys={}, steerKeys=e=>{if(/INPUT/.test(e.target.tagName)||!/^(arrow|[wasd]$)/i.test(e.key))return;const x=(keys.arrowright||keys.d||0)-(keys.arrowleft||keys.a||0),z=(keys.arrowdown||keys.s||0)-(keys.arrowup||keys.w||0),l=Math.hypot(x,z)||1;if(window.canWalk?.()){e.preventDefault();R3.steer(x/l,z/l)}else R3.stop()};
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;steerKeys(e)});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;R3.stop()});

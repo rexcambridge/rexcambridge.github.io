@@ -17,9 +17,6 @@ header{position:fixed;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;
 header>*{background:var(--paper);border-radius:4px;box-shadow:0 2px 4px #0005;height:44px;display:flex;align-items:center;padding:0 12px}
 h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
 h1{font-size:clamp(16px,4.4vw,24px)}
-#clock{font-weight:700;font-variant-numeric:tabular-nums}
-#bag{gap:6px;padding:0;background:none;box-shadow:none}#bag img{width:68px;height:44px;object-fit:contain;background:var(--paper);border-radius:4px;padding:5px;box-shadow:0 2px 4px #0005}
-#book{pointer-events:auto;margin-left:auto;background:var(--red);color:#fff}
 #panel{position:fixed;scrollbar-width:thin;background:var(--paper);box-shadow:0 5px 14px #0007;border-radius:4px;padding:16px 18px;overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:819px){#panel{left:10px;right:10px;bottom:10px;max-height:62%}}
 @media(min-width:820px){#panel{right:14px;top:68px;width:430px;max-height:calc(100% - 82px);padding:20px 22px}}
@@ -29,45 +26,26 @@ button{min-height:44px;padding:6px 15px;border:0;border-radius:4px;background:va
 button.go{background:var(--ink);color:#fff}button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opts+.opts,.opts+button{margin-top:14px}.opts.col{display:grid;margin-bottom:6px}.opts.col button{font-weight:400}.opts button.sel{background:var(--y)}
-.fb{min-height:0;font-weight:700;color:var(--red)}.fb:empty{display:none}.fb.good{color:var(--ok)}#panel .fb{margin:12px 0}
-.doc{background:#fffaf0;border:1px solid #d9c899;border-radius:3px;padding:12px 14px;margin-bottom:12px}.doc p:last-child{margin:0!important}
-.doc.sign{text-align:center}
-.who{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px}.who img{width:58px}
-.gap{min-height:34px;padding:0 10px;min-width:84px;text-align:center;margin:2px;line-height:1.3;outline:2px dashed #b49f68;outline-offset:-2px}
-.gap.act{background:var(--y);outline-style:solid;outline-color:var(--ink)}
-.gap.ok,input.ok{background:#d6e8f2;color:#15405c;outline:0;opacity:1}
 input{width:138px;font-size:17px;border:0;border-bottom:3px solid var(--ink);background:#fff;padding:3px 8px;height:36px;margin:2px;border-radius:0}
-.nw{white-space:nowrap}.root{font-weight:700;color:var(--red)}
-.blank{display:inline-block;min-width:80px;text-align:center;border-bottom:3px solid var(--red);line-height:1.2}
-.feet{display:flex;gap:6px;margin:4px 0 14px}.feet i{flex:1;height:9px;border-radius:5px;background:var(--soft)}.feet i.on{background:var(--red)}
-.bad{animation:sh .3s 2}@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-@media(prefers-reduced-motion:reduce){.bad{animation:none}}
-.sus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.sus img{width:100%;display:block}.sus button{padding:6px;background:none}.sus button.sel{background:var(--y)}
 ul,ol{margin:0 0 14px;padding-left:22px}li{margin-bottom:7px}
-.pad{max-width:270px;margin:0 auto 10px}.pad>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.pad button{text-align:center;font-size:20px;background:var(--ink);color:#fff}.pad .wide{grid-column:1/-1;font-size:16px;background:var(--soft);color:var(--ink)}
-.lcd{background:var(--y);display:flex;justify-content:center;gap:24px;font-size:28px;font-weight:700;border-radius:3px;margin-bottom:8px!important}
 .words p{border-top:1px solid #d9c899;padding-top:7px;margin-bottom:8px!important}
 .stars{color:var(--red);font-size:26px;line-height:1;letter-spacing:3px}.stars span{color:#d9c899}
 .zh,.zi{color:#6a4a1c;font-size:16px;font-weight:400}span.zh{display:block}.zh.sm{font-size:14px}.roam #panel p.def{margin-bottom:0}h2 .zh{font:400 16px/1.5 Andika,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}.go .zi{color:#f0dfb4}.en .zh,.en .zi{display:none!important}.doc.who .zh{margin-top:8px}.opts.col button:disabled{opacity:.75}.opts.col button.sel:disabled{opacity:1}.fb:empty+.opts{margin-top:14px}@media(max-width:819px){#panel.tall{max-height:80%}}.count{color:var(--red)}.next{font-weight:700}
-@media(max-width:819px){#bag img{width:52px}}#help{pointer-events:auto}#book{margin-left:0}#bag{margin-right:auto}
 #point{position:fixed;left:0;top:0;pointer-events:none;z-index:2}#point>div{background:var(--red);color:#fff;font-weight:700;border-radius:4px;padding:5px 12px;white-space:nowrap;box-shadow:0 3px 6px #0007}
 #point>div{position:absolute;bottom:14px;left:0;transform:translateX(-50%);animation:bob .8s infinite alternate ease-in-out}
 #point>div:after{content:"";position:absolute;left:50%;top:100%;margin:-1px 0 0 -11px;border:11px solid transparent;border-top:14px solid var(--red);border-bottom:0}
 #way{position:fixed;z-index:2;left:10px;height:56px;display:flex;gap:8px;align-items:center;background:var(--red);color:#fff;box-shadow:0 3px 6px #0007;font-size:19px;animation:push .7s infinite alternate ease-in-out}#way.r{left:auto;flex-direction:row-reverse}#way.r .arr{transform:scaleX(-1)}
 #pads>*{position:fixed;z-index:2;bottom:22px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#stick{left:18px;width:124px;height:124px;border-radius:50%;background:#fbf4e238;border:3px solid #fbf4e2b0;touch-action:none;cursor:grab;display:grid;place-items:center}
-#stick i{width:58px;height:58px;border-radius:50%;background:var(--paper);box-shadow:0 3px 7px #0008;pointer-events:none}
-#act{right:18px;width:96px;height:96px;border-radius:50%;padding:0;background:var(--paper);box-shadow:0 3px 7px #0008;display:grid;place-content:center;justify-items:center;text-align:center;line-height:1.2;touch-action:manipulation}#act svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-#act:disabled{opacity:.45}#act.on:not(:disabled){background:var(--red);color:#fff}
-@media(min-width:820px){#act{right:470px}}
 @media(max-width:819px){.roam #panel{top:var(--top);bottom:auto;padding:10px 14px;max-height:none}.roam #panel p{margin-bottom:4px}}
 @keyframes bob{to{bottom:26px}}@keyframes push{to{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){#point>div,#way{animation:none}}
 .arr{width:30px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.arr.r{transform:scaleX(-1)}li .arr{width:26px;height:20px;vertical-align:-4px;margin:0 3px;color:var(--ink)}
-#jar{right:33px;bottom:130px;width:66px;height:84px;padding:0;background:none;position:fixed}#jar svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 3px #0007)}#jar b{position:absolute;left:0;right:0;top:36px;text-align:center;font-size:21px;line-height:1.2;color:var(--ink)}
+#jar{right:20px;bottom:20px;width:66px;height:84px;padding:0;background:none;position:fixed}#jar svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 3px #0007)}#jar b{position:absolute;left:0;right:0;top:36px;text-align:center;font-size:21px;line-height:1.2;color:var(--ink)}
 #jar .in{transform-origin:50% 92%;transform:scaleY(calc(.12 + .88*var(--full,0)))}#jar.pop{animation:pop .45s}@keyframes pop{40%{transform:scale(1.25) rotate(-6deg)}}
 @media(min-width:820px){#jar{right:485px}}@media(prefers-reduced-motion:reduce){#jar.pop{animation:none}}
 .two{display:grid;grid-template-columns:1fr 1fr}.two button{overflow-wrap:anywhere}.roam #panel .opts{margin:8px 0 4px}.got{color:var(--ok);font-weight:700;font-size:15px}
+.zh.sm{font-size:14px}#count{font-weight:700;margin-left:auto;background:var(--y)}.how li{font-weight:700;margin-bottom:9px}.said b{font-size:19px}
+.def{font-weight:700;font-size:20px;line-height:1.4}.opts.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.four button{min-height:60px;text-align:center;font-size:20px;padding:6px;overflow-wrap:anywhere;touch-action:manipulation}
 /* the case board */
 #home{position:fixed;inset:0;overflow-y:auto;background:#a9774a url(img/cork.webp) center/420px;padding:20px 16px 48px}
 .board header,.board #panel,.board>canvas{display:none}
@@ -102,11 +80,11 @@ a.case:focus-visible{outline:4px solid var(--ok);outline-offset:3px}@media(hover
 <body>
 <canvas id="c" aria-label="A dark paper room. The fox detective walks with the arrow keys, the stick, or where you tap."></canvas>
 <main id="home" hidden></main>
-<header><button id="board" aria-label="Back to your agency"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.500 15.500C8.500 12.300 12.400 8.900 16 5.200C19.500 8.800 23.300 12.200 27.500 15.200M8 13.500L8.600 26.500L23.700 26.200L24 13.200M13.600 26L13.900 18.600L18.600 18.500L18.800 26"/></svg></button><h1>Cambridge Room</h1><span id="clock" hidden></span><div id="bag"></div><button id="help">Help</button><button id="book" hidden>Evidence</button></header>
+<header><button id="board" aria-label="Back to your agency"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4.500 15.500C8.500 12.300 12.400 8.900 16 5.200C19.500 8.800 23.300 12.200 27.500 15.200M8 13.500L8.600 26.500L23.700 26.200L24 13.200M13.600 26L13.900 18.600L18.600 18.500L18.800 26"/></svg></button><h1>Cambridge Room</h1><span id="count" hidden></span></header>
 <div id="point" hidden aria-hidden="true"><div></div></div>
 <button id="way" hidden><svg class="arr" viewBox="0 0 32 24" aria-hidden="true"><path d="M29 12.6C21 11.2 12 11.4 3.5 12.2M11.5 3.8C9.2 7.2 6.6 10 3.5 12.2C6.8 14 9.8 16.6 12.2 20.2"/></svg><span></span></button>
-<div id="pads" hidden><div id="stick" aria-hidden="true"><i></i></div><button id="act" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13.5 4.2C18.8 4 22.6 8 22.4 13.2C22.2 18.300 18.400 22.200 13.200 22C8 21.800 4.200 17.900 4.400 12.900C4.600 8 8.400 4.400 13.500 4.200M20.200 20C22.800 22.400 25.400 25 27.800 28"/></svg><span>Look</span></button><button id="jar" hidden><svg viewBox="0 0 66 84" aria-hidden="true"><path d="M12 20C5 26 4 34 4 44L5 74C6 80 9 82 15 82L51 82C57 82 60 80 61 74L62 44C62 34 61 26 54 20Z" fill="#dcebee"/><path class="in" d="M7 30L59 29L58 73C57 78 55 79 51 79L15 79C11 79 9 78 8 73Z" fill="#f1c55a"/><path d="M13 27C10 34 10 42 11 52" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M11 6L55 5L56 19L10 20Z" fill="#b8362d"/><path d="M10 14L56 13" stroke="#8c2820" stroke-width="2"/></svg><b>0</b></button></div>
+<div id="pads" hidden><button id="jar" hidden><svg viewBox="0 0 66 84" aria-hidden="true"><path d="M12 20C5 26 4 34 4 44L5 74C6 80 9 82 15 82L51 82C57 82 60 80 61 74L62 44C62 34 61 26 54 20Z" fill="#dcebee"/><path class="in" d="M7 30L59 29L58 73C57 78 55 79 51 79L15 79C11 79 9 78 8 73Z" fill="#f1c55a"/><path d="M13 27C10 34 10 42 11 52" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M11 6L55 5L56 19L10 20Z" fill="#b8362d"/><path d="M10 14L56 13" stroke="#8c2820" stroke-width="2"/></svg><b>0</b></button></div>
 <section id="panel" aria-live="polite">Opening the room…</section>
-<script src="home.js?v=8"></script>
+<script src="home.js?v=9"></script>
 </body>
 </html>
