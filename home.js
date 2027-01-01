@@ -4,7 +4,7 @@
 const UNITS=[
   {n:1,title:'The Party Invitation',name:'Family and Friends',zh:'家庭與朋友',files:['flyers1.js']},
   {n:2}]; // no title yet: "coming soon"
-const V_='?v=12';
+const V_='?v=13';
 /* ---------- what the player has: kept on this device only ---------- */
 const Progress=(()=>{
   const params=new URLSearchParams(location.search);let all=params.has('all');try{if(all)sessionStorage.setItem('cambridge-room','all');all=all||sessionStorage.getItem('cambridge-room')==='all'}catch(e){}
@@ -54,7 +54,7 @@ if(UNIT){
   document.body.classList.add('run');
   // one after the other, in this order
   const u=UNITS.find(u=>u.n===UNIT);
-  for(const f of['three.min.js','art.js','models.js',...u.files,'play.js','run.js']){const s=document.createElement('script');s.src=f+(/^three/.test(f)?'':V_);s.async=false;document.body.append(s)}
+  for(const f of['three.min.js','models.js','cities.js',...u.files,'play.js','run.js']){const s=document.createElement('script');s.src=f+(/^three/.test(f)?'':V_);s.async=false;document.body.append(s)}
 }else{
   const home=document.querySelector('#home');document.body.classList.add('board');home.hidden=false;
   const Z=t=>`<span class="zh" lang="zh-Hant-TW">${t}</span>`,stars=n=>`<span class="stars" role="img" aria-label="${n} of 3 stars">${'★'.repeat(n)}<span>${'★'.repeat(3-n)}</span></span>`;

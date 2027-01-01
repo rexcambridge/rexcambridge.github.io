@@ -1,39 +1,40 @@
 /* The street: the little knight runs by himself, the player changes lane, jumps and slides. A gate with three doors stops him; play.js asks the question there.
-   s is how far along the street a thing stands; D is how far he has run. The solid models are in models.js, the sky and the floor in art.js. */
+   s is how far along the street a thing stands; D is how far he has run. The solid models are in models.js, the streets of the cities in cities.js. */
 {
 const canvas=document.querySelector('#c'), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-// an SVG is painted on a canvas first: every browser can use that as a texture
-const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0,i.width,i.height);ok(c)};i.onerror=no;i.src=src});
-const FAR=88, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=t=>t<.5?2*t*t:1-(2-2*t)**2/2, pick=a=>a[Math.floor(Math.random()*a.length)];
+const FAR=104, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=t=>t<.5?2*t*t:1-(2-2*t)**2/2, pick=a=>a[Math.floor(Math.random()*a.length)];
 async function start(){
-const IMG={};await Promise.all(Object.entries(TEX).map(async([k,v])=>IMG[k]=await load(v)));
 const MAGNET=Progress.wears('torch2');
-const gl=new THREE.WebGLRenderer({canvas,antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio||1,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.3,260);scene.background=new THREE.Color('#5c5378');scene.fog=new THREE.Fog('#5c5378',40,FAR);
-const aniso=Math.min(8,gl.capabilities.getMaxAnisotropy()), tex={}, mats={};
-const T=(n,img=IMG[n])=>{if(!tex[n]){const t=new THREE.Texture(img);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;t.needsUpdate=true;tex[n]=t}return tex[n]};
-const mat=(k,o)=>mats[k]||(mats[k]=new THREE.MeshLambertMaterial(o()));
-const printed=n=>mat('p'+n,()=>({map:T(n)}));
+const gl=new THREE.WebGLRenderer({canvas,antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio||1,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.12;
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.3,260);scene.fog=new THREE.Fog('#fff',34,FAR);
+const aniso=Math.min(8,gl.capabilities.getMaxAnisotropy());
 const at=(o,x,y,z)=>{o.position.set(x,y,z);return o}, plane=(w,h)=>new THREE.PlaneGeometry(w,h);
 const MO=buildModels(), LANE=MO.LANE;
 
-/* ---------- light and what is far away ---------- */
-scene.add(new THREE.HemisphereLight('#dfe4ff','#8a6a62',1.75));
-const warm=new THREE.PointLight('#ffb35c',14,16,1.5);scene.add(warm);const edge=new THREE.DirectionalLight('#8fa4ff',1.1);edge.position.set(7,6,-12);scene.add(edge);
-const sun=new THREE.DirectionalLight('#ffe6c4',2.5);sun.position.set(-9,17,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-13,right:13,top:22,bottom:-16,near:1,far:60});sun.shadow.bias=-.001;sun.shadow.normalBias=.05;sun.shadow.radius=3;sun.target.position.set(0,0,-7);scene.add(sun,sun.target);
-const back=(n,w,h,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:T(n),fog:false,alphaTest:n==='hills'?.5:0}));m.position.set(0,y,z);scene.add(m);return m};
-const far=[back('sky',290,156,34,-150)];{const m=at(MO.far(),0,0,-128);m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;o.material=o.material.clone();o.material.fog=false}});scene.add(m);far.push(m)}
+/* ---------- light ---------- */
+const hemi=new THREE.HemisphereLight('#fff','#888',1), sun=new THREE.DirectionalLight('#fff',3);scene.add(hemi);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:30,bottom:-16,near:1,far:70});sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=3;sun.target.position.set(0,0,-9);scene.add(sun,sun.target);
+const SHINE={matte:.45,brick:.4,tile:.5,grid:.5,leaf:.35,gloss:.75,metal:1.25,glass:1.35,sign:.4};for(const k in SHINE)MO.MAT[k].envMapIntensity=SHINE[k];
+const sky=new THREE.Mesh(new THREE.PlaneGeometry(330,206),new THREE.MeshBasicMaterial({fog:false,toneMapped:false}));sky.position.set(0,46,-185);scene.add(sky);
 
-/* ---------- the street ---------- */
-const ground=(n,w,size,x,y)=>{const t=T(n);t.wrapS=t.wrapT=THREE.RepeatWrapping;const g=new THREE.PlaneGeometry(w,150);for(let i=0;i<4;i++)g.attributes.uv.setXY(i,g.attributes.uv.getX(i),g.attributes.uv.getY(i)*150/size);const m=new THREE.Mesh(g,printed(n));m.rotation.x=-Math.PI/2;m.position.set(x,y,-60);m.receiveShadow=true;scene.add(m);return t};
-const roll=[[ground('road',7.2,5,0,0),5],[ground('pave',3,3,-5.1,.2),3]];{const m=scene.children[scene.children.length-1].clone();m.position.x=5.1;scene.add(m)}
-for(const s of[-1,1]){const c=new THREE.Mesh(new THREE.BoxGeometry(.24,.3,150),new THREE.MeshLambertMaterial({color:'#7c8794'}));c.receiveShadow=true;scene.add(at(c,s*3.7,.1,-60));const g=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,150,8).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:'#e9b94c',roughness:.4}));scene.add(at(g,s*3.03,.04,-60))}
+/* ---------- the street. Each house and tree is one model that is drawn many times; when one is behind the camera it goes to the far end ---------- */
 const world=new THREE.Group();scene.add(world);
 const put=(o,x,y,s)=>{o.position.set(x,y,-s);world.add(o);return o};
-// castle walls, statues and torches: when one is behind the camera it goes to the far end
-const HW=6.3, loop=[], N=Math.ceil((FAR+30)/HW/4)*4;
-for(const sd of[-1,1])for(let i=0;i<N;i++){const g=MO.walls[(i+(sd<0?0:2))%4]();g.rotation.y=-sd*Math.PI/2;put(g,sd*7.1,.2,i*HW-14);loop.push([g,N*HW])}
-const M=12;for(const sd of[-1,1])for(let i=0;i<M;i++){const t=(i+(sd>0?1:0))%2,o=(t?MO.statue:MO.lamp)();if(t){o.scale.setScalar(.92);o.rotation.y=-sd*.45}put(o,sd*(t?5.35:4.55),.2,i*11-8+(sd>0?4:0));loop.push([o,M*11])}
+const HW=6.5, N=20, streets=[], pm=new THREE.PMREMGenerator(gl), nil=new THREE.Matrix4().makeScale(0,0,0);let town=null, here=0;
+function street(i){if(streets[i])return streets[i];const C=MO.city.get(i),g=new THREE.Group(),many=[];g.visible=false;
+  const row=(m,n)=>{const ms=m().children.map(o=>{const I=new THREE.InstancedMesh(o.geometry,o.material,n);I.castShadow=o.castShadow;I.receiveShadow=o.receiveShadow;I.frustumCulled=false;g.add(I);return I});const e={ms,k:0,n};many.push(e);return e};
+  const H=C.houses.map(m=>row(m,N/2)), P=C.props.map(m=>row(m,N*2)), road=C.road();g.add(road);
+  const M4=new THREE.Matrix4(),q=new THREE.Quaternion(),U=new THREE.Vector3(0,1,0),one=new THREE.Vector3(1,1,1),p=new THREE.Vector3();
+  const set=(e,x,y,z,a)=>{M4.compose(p.set(x,y,z),q.setFromAxisAngle(U,a),one);e.ms.forEach(m=>m.setMatrixAt(e.k,M4));e.k++};let at0=null;
+  // from: the number of the first house that can still be seen
+  const lay=()=>{const f=Math.floor((D-15)/HW);if(f===at0)return;at0=f;many.forEach(e=>e.k=0);road.position.z=-Math.floor(D/13)*13-58;
+    for(const sd of[-1,1])for(let n=f;n<f+N;n++){set(H[((n+(sd>0?2:0))%4+4)%4],sd*7.15,.2,-n*HW,-sd*Math.PI/2);const t=((n+(sd>0?1:0))%4+4)%4,j=t%2?0:t?2:1;set(P[j],sd*(j===2?4.75:4.5),.2,-(n+.5)*HW,j===2?-sd*.55:j===1&&C.turn&&sd>0?Math.PI:n*(j?0:2.1))}
+    many.forEach(e=>{for(const m of e.ms){for(let k=e.k;k<e.n;k++)m.setMatrixAt(k,nil);m.instanceMatrix.needsUpdate=true}})};
+  const far=C.far();far.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;o.material=o.material.clone();o.material.fog=false}});at(far,0,0,-150);far.visible=false;scene.add(far);
+  C.sky.mapping=THREE.EquirectangularReflectionMapping;const env=pm.fromEquirectangular(C.sky).texture;C.sky.mapping=THREE.UVMapping;world.add(g);return streets[i]={C,g,far,env,lay}}
+function arrive(i){if(town){town.g.visible=town.far.visible=false}here=i;town=street(i);const C=town.C,[a,b,k,c,n,p]=C.light;town.g.visible=town.far.visible=true;town.lay();scene.fog.color.set(C.fog);scene.environment=town.env;sky.material.map=C.sky;sky.material.needsUpdate=true;hemi.color.set(a);hemi.groundColor.set(b);hemi.intensity=k;sun.color.set(c);sun.intensity=n;sun.position.set(...p).multiplyScalar(1.5)}
+const white=document.querySelector('#flash'), card=document.querySelector('#city');
+const hello=(a,b)=>{card.innerHTML=`${a}<small>${b}</small>`;card.className='on';setTimeout(()=>card.className='',1700)};
 
 /* ---------- the knight ---------- */
 const fox=new THREE.Group(), pup=new THREE.Group();fox.add(pup);scene.add(fox);
@@ -54,14 +55,16 @@ function chase(t,dt,r){const on=mode==='run', got=bo.near===2, k=Math.min(1,dt*(
 
 /* ---------- what stands on the road ---------- */
 let things=[], gate=null, bits=[];
-const KIND={crate:()=>Math.random()<.5?pick(MO.mons)():MO.crate(),barrier:MO.barrier,post:MO.pillar,coin:MO.coin};
+let bound=0;const KIND={crate:()=>Math.random()<.5?pick(MO.mons)():MO.crate(),barrier:()=>MO.city.get(bound).barrier(),post:()=>MO.city.get(bound).bus(),coin:MO.coin};
 const thing=(kind,lane,s,y=0)=>{const o=KIND[kind]();put(o,lane*LANE,y,s);things.push({kind,lane,s,y,o,on:true})};
 // a picture made of letters
-function label(t,w,h,px=104){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle='#eef1e9';x.fillRect(0,0,c.width,c.height);x.fillStyle='#171c22';x.textAlign='center';x.textBaseline='middle';do x.font=`800 ${px}px Alegreya,Georgia,serif`;while(x.measureText(t).width>470&&(px-=3)>20);x.fillText(t,256,c.height/2+4);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=aniso;return new THREE.Mesh(plane(w,h),new THREE.MeshBasicMaterial({map:tx}))}
-function makeGate(s,words){const g=new THREE.Group(),doors=[];g.add(MO.gate());
+function label(t,w,h,px=104,bg='#fffaf0',fg='#1d2738'){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';do x.font=`800 ${px}px Alegreya,"Noto Serif TC",Georgia,serif`;while(x.measureText(t).width>470&&(px-=3)>20);x.fillText(t,256,c.height/2+4);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=aniso;return new THREE.Mesh(plane(w,h),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}))}
+// the sign on top says which city is behind the gate
+let gates=0;const STAY=3;
+function makeGate(s,words){const to=Math.floor(++gates/STAY)%MO.city.n;const g=new THREE.Group(),doors=[];g.add(MO.gate());{const[a,b]=MO.city.name(to);g.add(at(label(a+'  '+b,6.5,.78,52,'#25324d','#ffe2a0'),0,4.62,.385))}
   words.forEach((w,i)=>{const d=new THREE.Group();d.position.set((i-1.5)*LANE+.17,0,0);d.add(MO.doors[i]());
-    const b=new THREE.Mesh(new THREE.BoxGeometry(MO.DW+.02,.78,.12),new THREE.MeshStandardMaterial({color:'#6b452a',roughness:.7}));b.castShadow=true;d.add(at(b,MO.DW/2,3.42,.17));d.add(at(label(w,MO.DW-.08,.64),MO.DW/2,3.42,.24));g.add(d);doors.push(d)});
-  put(g,0,0,s);return{s,g,doors,words}}
+    const b=new THREE.Mesh(new THREE.BoxGeometry(MO.DW+.02,.78,.12),new THREE.MeshStandardMaterial({color:'#25324d',roughness:.4}));b.castShadow=true;d.add(at(b,MO.DW/2,3.42,.17));d.add(at(label(w,MO.DW-.08,.64),MO.DW/2,3.42,.24));g.add(d);doors.push(d)});
+  put(g,0,0,s);return{s,g,doors,words,to}}
 const drop=o=>{world.remove(o)}; // the models share their meshes, only the letters are new
 
 /* one stretch of road after a right answer: the rows of things on it */
@@ -108,7 +111,7 @@ function pose(t,dt){const run=mode==='run'?Math.min(1,v/6):0,s=Math.sin(me.ph),s
   const br=run||calm?0:Math.sin(t/420)*.014;pup.scale.y+=(sq+br-pup.scale.y)*k;pup.scale.x=pup.scale.z=1+(1-pup.scale.y)*.3;
   const air=me.y>0;legL.position.set(-.4,Math.max(0,s)*.42*run+(air?.1:0),air?-.35:Math.cos(me.ph)*.5*run);legR.position.set(.4,Math.max(0,-s)*.42*run,air?.35:-Math.cos(me.ph)*.5*run);smile.visible=mode!=='caught';shock.visible=!smile.visible;if(mode==='caught'&&!calm)pup.rotation.z=Math.sin(t/45)*.05;legL.rotation.x=Math.cos(me.ph)*.4*run;legR.rotation.x=-legL.rotation.x;
   handL.position.set(-1.08,.95+(air?.45:0),-.1-Math.cos(me.ph)*.42*run);handR.position.set(1.1,.95+(air?.35:0),-.15+Math.cos(me.ph)*.42*run);handR.rotation.set(-.35-run*.5,0,-.3);
-  tail.rotation.x=run?Math.sin(t/75)*.12-.1:calm?0:Math.sin(t/480)*.06;tail.rotation.y=Math.sin(t/(run?110:700))*.12;warm.position.set(me.x-2.5,3.4,2.6);
+  tail.rotation.x=run?Math.sin(t/75)*.12-.1:calm?0:Math.sin(t/480)*.06;tail.rotation.y=Math.sin(t/(run?110:700))*.12;
   if(me.cheer&&!me.y&&!me.vy){me.vy=8;me.cheer--}}
 
 /* ---------- camera ---------- */
@@ -121,7 +124,7 @@ function film(dt){const k=first||calm?1:1-Math.exp(-dt*5),ask=mode!=='run';
   const r=ask&&gate?Math.max(4.1/tx,3.1/ty)-7+1.5:Math.max(8.2,2.95/tx)+(bo.near?1.1:0);
   const to=ask&&gate?[mode==='caught'?me.x+(me.lane>0?-.9:.9):0,mode==='caught'?2.9:3.4,Math.max(r,7.6)]:[me.x*.72,4.5+r*.06+(bo.near?.9:0),r];
   eye.x+=(to[0]-eye.x)*(first?1:Math.min(1,dt*9));eye.y+=(to[1]-eye.y)*k;eye.z+=(to[2]-eye.z)*k;
-  cam.position.copy(eye);cam.rotation.set(0,0,0);tilt+=((ask&&gate?-.1:bo.near?-.27:-.22)-tilt)*k;cam.rotation.x=tilt;first=false;far.forEach(m=>m.position.x=eye.x*.9)}
+  cam.position.copy(eye);cam.rotation.set(0,0,0);tilt+=((ask&&gate?-.1:bo.near?-.27:-.22)-tilt)*k;cam.rotation.x=tilt;first=false;sky.position.x=eye.x*.95;town.far.position.x=eye.x*.9}
 let tilt=-.2;
 
 /* ---------- draw ---------- */
@@ -132,8 +135,9 @@ function frame(t){requestAnimationFrame(frame);const ms=t-last;last=t;if(documen
   // small steps, so that on a slow phone he can't run through a thing
   let dt=Math.min(.12,ms/1000);for(let q=dt;q>0;q-=.02)step(Math.min(.02,q));
   for(let i=tw.length-1;i>=0;i--){const w=tw[i],k=clamp((t-w.t0)/w.ms,0,1);w.fn(k);if(k===1){tw.splice(i,1);w.then&&w.then()}}
-  world.position.z=D;roll.forEach(([x,n])=>x.offset.y=(D/n)%1);
-  for(const[o,len]of loop)while(-o.position.z-D<-17)o.position.z-=len;
+  world.position.z=D;town.lay();
+  // through the door into the next city: a soft white light, and the street has changed
+  for(const g of olds)if(g.to!==here&&!g.gone&&D>g.s-2.2){g.gone=true;move(170,k=>white.style.opacity=k,()=>{g.g.visible=false;arrive(g.to);hello(...MO.city.name(g.to));move(520,k=>white.style.opacity=1-k)})}
   things=things.filter(h=>{if(h.kind==='coin'&&h.on)h.o.rotation.y=t/330+h.s*.3;if(h.s-D<-14){drop(h.o);return false}return h.on||true});
   bits=bits.filter(b=>{b.t+=dt;if(b.coin){b.o.position.y+=dt*7;b.o.position.z-=dt*9;b.o.scale.setScalar(Math.max(.01,1-b.t*2.6))}else{b.o.position.x+=b.dir*dt*7;b.o.position.y+=dt*(7-b.t*20);b.o.position.z-=dt*10;b.o.rotation.z-=b.dir*dt*7}if(b.t>(b.coin?.38:1.1)){b.o.visible=false;return false}return true});
   olds.forEach(g=>{if(D-g.s>eye.z-6.5)g.g.visible=false}); // the camera must not fly through the stones
@@ -144,13 +148,13 @@ let olds=[];
 /* ---------- what play.js can ask for ---------- */
 window.Run={acts,cam,scene,
   // the first gate: he already stands before it
-  first(words){gate=makeGate(D+7,words)},
+  first(words){gate=makeGate(D+7,words)}, goto(i,later){gates=i*STAY;gate.to=i;if(!later){bound=i;arrive(i)}},
   next(len,words,o={}){ // the door is open: run on to the next gate
-    from=D;const old=gate;if(old)olds.push(old);
+    from=D;const old=gate;if(old){olds.push(old);bound=old.to}
     if(o.lesson)lesson(D+4);else rows(D+6,len,o.level);
     if(words){gate=makeGate(D+len+7,words);goal=D+len}
     else{for(let i=0;i<24;i++)thing('coin',[0,0,1,1,0,0,-1,-1][Math.floor(i/3)%8],D+16+i*2,.9);gate=makeGate(D+len+12,[]);goal=D+len}
-    mode='run';v=7;onStop=o.stop},
+    mode='run';v=7;onStop=()=>{o.stop?.();if(gate.to!==here)setTimeout(()=>street(gate.to),700)}},
   // he runs to a door: it opens, or he bumps into it
   door(i,ok,then){const d=gate.doors[i];me.lane=i-1;
     if(ok)move(520,t=>{d.rotation.y=1.75*ease(t)},then);
@@ -165,6 +169,6 @@ addEventListener('pointerdown',e=>{if(e.target===canvas)p0=[e.clientX,e.clientY]
 addEventListener('pointermove',e=>{if(!p0)return;const x=e.clientX-p0[0],y=e.clientY-p0[1];if(Math.max(Math.abs(x),Math.abs(y))<26)return;p0=null;acts[Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down')]()});
 addEventListener('pointerup',()=>p0=null);addEventListener('pointercancel',()=>p0=null);
 addEventListener('keydown',e=>{const a={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',' ':'up',ArrowDown:'down',s:'down'}[e.key];if(a&&mode==='run'){e.preventDefault();if(!e.repeat)acts[a]()}});
-addEventListener('resize',size);size();await document.fonts?.load('800 40px Alegreya').catch(()=>{});window.onRunReady?.();window.ready3=1;requestAnimationFrame(frame)}
+addEventListener('resize',size);size();await document.fonts?.load('800 40px Alegreya').catch(()=>{});arrive(0);window.onRunReady?.();window.ready3=1;requestAnimationFrame(frame)}
 start().catch(e=>{document.querySelector('#panel').textContent='The game can’t open on this device. Please try another browser.';console.error(e)});
 }
