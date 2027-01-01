@@ -1,7 +1,8 @@
 /* KET Unit 2: Feelings and Emotions. w: word, zh: the teacher's Chinese, ex: the teacher's sentence and its Chinese, def: the question and its Chinese */
 const CASE = {
   id: "ket-u2", title: "The Lucky Star",
-  intro: ["Word ghosts are hiding in the dressing room behind the school stage! Can you catch them all?","學校舞台後面的化妝間裡，躲了好多單字小鬼！你能把牠們全部抓起來嗎？"],
+  intro: ["The show starts soon! Help the little knight take the lucky star to the theatre.","表演快開始了！幫小勇者把幸運星送到劇場吧！"],
+  end: ["You made it to the show!","趕上表演了！"],
   // words whose meanings are too close to stand side by side in one question
   close: [["afraid","frightened","nervous","shy","scary","worry"],["unhappy","upset","mad","miss","cry"],["pity","shame","feeling","unhappy","upset"],["hope","wish","dream"],["surprise","luck"]],
   // the kind of word (a: adjective, v: verb, the others are nouns), so that the four words in a question are alike

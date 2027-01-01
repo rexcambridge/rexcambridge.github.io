@@ -1,11 +1,11 @@
 /* The home page: the detective's agency, its shop and the cases. Also what the player has finished, and the points.
    The address decides what opens: "/" is the agency, "/?unit=2" is a case.  "?all" there opens every case and gives 999 points (for teachers).
-   To add a unit: write unitN.js, roomN.js and texturesN.js, make img/caseN.webp, and give it a line here. */
+   To add a unit: write unitN.js, make img/caseN.webp, and give it a line here. */
 const UNITS=[
-  {n:1,title:'The Birthday Present',name:'People and Relationships',zh:'人物與人際關係',files:['unit1.js','room1.js']},
-  {n:2,title:'The Lucky Star',name:'Feelings and Emotions',zh:'情緒與感受',files:['textures2.js','unit2.js','room2.js']},
+  {n:1,title:'The Birthday Present',name:'People and Relationships',zh:'人物與人際關係',files:['unit1.js']},
+  {n:2,title:'The Lucky Star',name:'Feelings and Emotions',zh:'情緒與感受',files:['unit2.js']},
   {n:3}]; // no title yet: "coming soon"
-const V_='?v=9';
+const V_='?v=10';
 /* ---------- what the player has: kept on this device only ---------- */
 const Progress=(()=>{
   const params=new URLSearchParams(location.search);let all=params.has('all');try{if(all)sessionStorage.setItem('cambridge-room','all');all=all||sessionStorage.getItem('cambridge-room')==='all'}catch(e){}
@@ -15,8 +15,8 @@ const Progress=(()=>{
   d.points??=all?999:Object.values(d.stars).reduce((n,s)=>n+30+10*s,0);
   const keep=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}};
   return {stars:n=>d.stars[n]||0,en:()=>!!d.en,lang(en){d.en=!!en;keep()},open:n=>all||n===1||!!d.stars[n-1],unit:+params.get('unit')||0,
-    // a room is done: 30 points, 10 for each star and 2 for each ghost in the jar. Playing a case again gives points too
-    finish(n,s,ghosts){const p=30+10*s+2*ghosts;d.stars[n]=Math.max(s,d.stars[n]||0);d.points+=p;keep();return p},
+    // a run is done: 30 points, 10 for each star and 1 for each coin. Playing a case again gives points too
+    finish(n,s,coins){const p=30+10*s+coins;d.stars[n]=Math.max(s,d.stars[n]||0);d.points+=p;keep();return p},
     points:()=>d.points,has:i=>d.own.includes(i),wears:i=>d.wear.includes(i),name:()=>d.name,call(n){d.name=n.trim().slice(0,14);keep()},
     buy(it){if(d.points<it.price||d.own.includes(it.id))return false;d.points-=it.price;d.own.push(it.id);if(it.fox)this.wear(it,true);keep();return true},
     wear(it,on){d.wear=d.wear.filter(i=>i!==it.id&&!(on&&it.coat&&ITEMS.find(x=>x.id===i)?.coat));if(on)d.wear.push(it.id);keep()}}})();
@@ -34,7 +34,7 @@ const ITEMS=[
   {id:'scarf',en:'Red scarf',zh:'紅圍巾',price:40,fox:1},
   {id:'coatB',en:'Blue coat',zh:'藍色風衣',price:80,fox:1,coat:[72,130,184]},
   {id:'coatG',en:'Green coat',zh:'綠色風衣',price:80,fox:1,coat:[86,150,102]},
-  {id:'torch2',en:'Big torch',zh:'超亮手電筒',price:100,fox:1,note:['It lights up more of the room.','照得更亮、更遠。']}];
+  {id:'torch2',en:'Big torch',zh:'超亮手電筒',price:100,fox:1,note:['It pulls in the coins next to you.','會把旁邊的金幣吸過來。']}];
 const Fox={
   pic:src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src}),
   // puts what he wears on a picture of him; back: seen from behind
@@ -52,9 +52,10 @@ const Fox={
     return c}};
 const UNIT=UNITS.some(u=>u.n===Progress.unit&&u.title)&&Progress.open(Progress.unit)?Progress.unit:0;
 if(UNIT){
+  document.body.classList.add('run');
   // one after the other, in this order
   const u=UNITS.find(u=>u.n===UNIT);
-  for(const f of['three.min.js','textures.js','fox.js','ghosts.js',...u.files,'play.js','room.js']){const s=document.createElement('script');s.src=f+(/^(three|textures\.|fox|ghosts)/.test(f)?'':V_);s.async=false;document.body.append(s)}
+  for(const f of['three.min.js','art.js',...u.files,'play.js','run.js']){const s=document.createElement('script');s.src=f+(/^three/.test(f)?'':V_);s.async=false;document.body.append(s)}
 }else{
   const home=document.querySelector('#home');document.body.classList.add('board');home.hidden=false;
   const Z=t=>`<span class="zh" lang="zh-Hant-TW">${t}</span>`,stars=n=>`<span class="stars" role="img" aria-label="${n} of 3 stars">${'★'.repeat(n)}<span>${'★'.repeat(3-n)}</span></span>`;
@@ -73,11 +74,11 @@ if(UNIT){
   const office=()=>`<div class="office">${pic('office',[0,0,1200])}<b class="plate">${agency()}</b>${ITEMS.filter(i=>i.at&&(i.id==='map'||i.id==='shelf'||i.id==='rug')&&Progress.has(i.id)).map(i=>pic(i.id,i.at)).join('')}${pic('desk',[540,380,350])}${ITEMS.filter(i=>i.at&&!['map','shelf','rug'].includes(i.id)&&Progress.has(i.id)&&i.id!=='cat').map(i=>pic(i.id,i.at)).join('')}<canvas id="me" width="760" height="1036" style="left:27.5%;top:46.5%;width:24.2%"></canvas>${Progress.has('cat')?pic('cat',ITEMS.find(i=>i.id==='cat').at):''}</div>`;
   const thing=i=>{const own=Progress.has(i.id),less=i.price-Progress.points(),on=Progress.wears(i.id);
     return `<li><div class="show"><img src="img/agency/${i.id}.webp" alt=""></div><b>${i.en}</b>${Z(i.zh)}${i.note?`<small>${i.note[0]}${Z(i.note[1])}</small>`:''}${own?(i.fox?`<button data-wear="${i.id}" class="${on?'on':''}">${on?B('Take off','脫掉'):B('Put on','穿上')}</button>`:`<span class="mine">${B('In your agency','已經買了')}</span>`):less>0?`<button disabled>${coin}${i.price}</button><small>${less} more points${Z(`還差 ${less} 點`)}</small>`:`<button class="go" data-buy="${i.id}">${B("Buy","買")}${coin}${i.price}</button>`}</li>`};
-  const store=()=>`<div class="shade"><section class="shop" role="dialog" aria-label="Shop"><header><h2>Shop${Z('道具店')}</h2><span class="purse">${coin}${Progress.points()}</span><button data-shop>${B('Close','關閉')}</button></header>${msg?`<p class="got">${msg}</p>`:''}<p>Catch all the ghosts in a room to get points. You can play a room again for more.${Z('抓完一個房間的小鬼就有點數。同一個房間再玩一次，也會有點數喔！')}</p><h3>For the detective${Z('給狐狸偵探的裝備，出任務時會穿著')}</h3><ul>${ITEMS.filter(i=>i.fox).map(thing).join('')}</ul><h3>For the agency${Z('布置偵探社')}</h3><ul>${ITEMS.filter(i=>!i.fox).map(thing).join('')}</ul></section></div>`;
+  const store=()=>`<div class="shade"><section class="shop" role="dialog" aria-label="Shop"><header><h2>Shop${Z('道具店')}</h2><span class="purse">${coin}${Progress.points()}</span><button data-shop>${B('Close','關閉')}</button></header>${msg?`<p class="got">${msg}</p>`:''}<p>Finish a case to get points. Every coin is one more point.${Z('跑完一關就有點數，路上每拿一個金幣再多 1 點。同一關可以再玩喔！')}</p><h3>For the detective${Z('給狐狸偵探的裝備，出任務時會穿著')}</h3><ul>${ITEMS.filter(i=>i.fox).map(thing).join('')}</ul><h3>For the agency${Z('布置偵探社')}</h3><ul>${ITEMS.filter(i=>!i.fox).map(thing).join('')}</ul></section></div>`;
   const me=async()=>{const c=await Fox.dress(await Fox.pic('img/agency/fox.webp')),x=home.querySelector('#me').getContext('2d');x.clearRect(0,0,760,1036);x.drawImage(c,0,0,760,1036)};
   const draw=()=>{const en=Progress.en(),y=home.scrollTop,sy=home.querySelector('.shop')?.scrollTop||0;document.body.classList.toggle('en',en);
     home.innerHTML=`<div class="bar"><h1>Cambridge Room</h1><span class="purse" role="img" aria-label="${Progress.points()} points">${coin}${Progress.points()}</span><button class="go" data-shop>${B('Shop','道具店')}</button></div>${office()}
-<div class="sign">${naming?`<form data-form><label for="nm">What’s your agency’s name?${Z('幫你的偵探社取個名字吧！')}</label><input id="nm" maxlength="14" autocomplete="off" placeholder="Fox" value="${esc(Progress.name())}"> <button class="go">${B('OK','好了')}</button></form>`:`<h2>${agency()} <button data-name aria-label="Change the name">${B('Change name','改名字')}</button></h2>`}<p>Word ghosts are hiding in every room. Catch them all and get points for your agency!${Z('每個房間都躲著單字小鬼。把牠們全部抓起來，就能拿點數布置自己的偵探社！')}</p><button data-en>${en?'顯示中文說明':'English only'}</button></div>
+<div class="sign">${naming?`<form data-form><label for="nm">What’s your agency’s name?${Z('幫你的偵探社取個名字吧！')}</label><input id="nm" maxlength="14" autocomplete="off" placeholder="Fox" value="${esc(Progress.name())}"> <button class="go">${B('OK','好了')}</button></form>`:`<h2>${agency()} <button data-name aria-label="Change the name">${B('Change name','改名字')}</button></h2>`}<p>Choose the right words, run through the town and get points for your agency!${Z('選對單字，就能在鎮上一路往前跑，還能拿點數布置自己的偵探社！')}</p><button data-en>${en?'顯示中文說明':'English only'}</button></div>
 <h2 class="go-out">Cases${Z('出任務')}</h2><div class="wall"><svg class="yarn" aria-hidden="true"><path class="sh"/><path/></svg><ol>${UNITS.map(card).join('')}</ol></div>${shop?store():''}`;
     home.scrollTop=y;const s=home.querySelector('.shop');if(s)s.scrollTop=sy;me();string();if(naming)home.querySelector('#nm').focus()};
   home.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.classList.contains('shade')){shop=false;draw()}return}const d=b.dataset;

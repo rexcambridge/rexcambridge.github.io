@@ -1,0 +1,159 @@
+/* The street: the little knight runs by himself, the player changes lane, jumps and slides. A gate with three doors stops him; play.js asks the question there.
+   s is how far along the street a thing stands; D is how far he has run. All pictures are in art.js. */
+{
+const canvas=document.querySelector('#c'), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// an SVG is painted on a canvas first: every browser can use that as a texture
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0,i.width,i.height);ok(c)};i.onerror=no;i.src=src});
+const LANE=2.15, FAR=105, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), ease=t=>t<.5?2*t*t:1-(2-2*t)**2/2, pick=a=>a[Math.floor(Math.random()*a.length)];
+async function start(){
+const IMG={};await Promise.all(Object.entries(TEX).map(async([k,v])=>IMG[k]=await load(v)));
+const MAGNET=Progress.wears('torch2');
+const gl=new THREE.WebGLRenderer({canvas,antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio||1,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.3,260);scene.background=new THREE.Color('#5c5378');scene.fog=new THREE.Fog('#5c5378',46,FAR);
+const aniso=Math.min(8,gl.capabilities.getMaxAnisotropy()), tex={}, mats={};
+const T=(n,img=IMG[n])=>{if(!tex[n]){const t=new THREE.Texture(img);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;t.needsUpdate=true;tex[n]=t}return tex[n]};
+const mat=(k,o)=>mats[k]||(mats[k]=new THREE.MeshLambertMaterial(o()));
+const paper=c=>mat(c,()=>({color:c})), printed=n=>mat('p'+n,()=>({map:T(n)})), cut=n=>mat('c'+n,()=>({map:T(n),alphaTest:.5,side:THREE.DoubleSide}));
+function card(n){return mat('k'+n,()=>{const i=IMG[n],c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#171c22';x.fillRect(0,0,c.width,c.height);return{map:T('k'+n,c),alphaTest:.5,side:THREE.DoubleSide}})}
+const shade=m=>{m.castShadow=m.receiveShadow=true;return m}, at=(o,x,y,z,ry=0)=>{o.position.set(x,y,z);o.rotation.y=ry;return o};
+const geos={}, plane=(w,h)=>geos[w+','+h]||(geos[w+','+h]=new THREE.PlaneGeometry(w,h)), cube=(w,h,d)=>geos[[w,h,d]]||(geos[[w,h,d]]=new THREE.BoxGeometry(w,h,d));
+const box=(w,h,d,m)=>shade(new THREE.Mesh(cube(w,h,d),typeof m==='string'?paper(m):m));
+// a cut-out with the edge of thick card behind it; it stands on y = 0
+function sprite(n,w,h,thick=.1){const g=new THREE.Group();g.add(shade(new THREE.Mesh(plane(w,h),cut(n))));for(const k of[.5,1]){const m=new THREE.Mesh(plane(w,h),card(n));m.position.z=-thick*k;g.add(m)}g.children.forEach(m=>m.position.y=h/2);return g}
+
+/* ---------- light and what is far away ---------- */
+scene.add(new THREE.HemisphereLight('#ffffff','#a99bb0',2.5));
+const sun=new THREE.DirectionalLight('#ffe2b8',1.5);sun.position.set(-9,17,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-13,right:13,top:22,bottom:-16,near:1,far:60});sun.shadow.bias=-.001;sun.shadow.normalBias=.05;sun.shadow.radius=3;sun.target.position.set(0,0,-7);scene.add(sun,sun.target);
+const back=(n,w,h,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:T(n),fog:false,alphaTest:n==='hills'?.5:0}));m.position.set(0,y,z);scene.add(m);return m};
+const far=[back('sky',290,156,34,-150),back('hills',190,41,8,-128)];
+
+/* ---------- the street ---------- */
+const ground=(n,w,size,x,y)=>{const t=T(n);t.wrapS=t.wrapT=THREE.RepeatWrapping;const g=new THREE.PlaneGeometry(w,150);for(let i=0;i<4;i++)g.attributes.uv.setXY(i,g.attributes.uv.getX(i),g.attributes.uv.getY(i)*150/size);const m=new THREE.Mesh(g,printed(n));m.rotation.x=-Math.PI/2;m.position.set(x,y,-60);m.receiveShadow=true;scene.add(m);return t};
+const roll=[[ground('road',7.2,5,0,0),5],[ground('pave',3,3,-5.1,.2),3]];{const m=scene.children[scene.children.length-1].clone();m.position.x=5.1;scene.add(m)}
+for(const s of[-1,1])scene.add(at(box(.22,.26,150,'#39414d'),s*3.68,.12,-60));
+const world=new THREE.Group();scene.add(world);
+const stoneM=()=>mat('block',()=>{const t=T('stone').clone();t.repeat.set(.45,.32);return{map:t}});
+const put=(o,x,y,s)=>{o.position.set(x,y,-s);world.add(o);return o};
+// castle walls, statues and torches: when one is behind the camera it goes to the far end
+const HW=6.3, WH=7.6, loop=[], N=Math.ceil((FAR+30)/HW/4)*4;
+for(const sd of[-1,1])for(let i=0;i<N;i++){const k=(i+(sd<0?0:2))%4,g=new THREE.Group(),b=box(HW,WH,1,['#3c4552','#3c4552','#78838f','#3c4552'].map(c=>paper(c)).concat(printed('w'+k),paper('#3c4552')));b.position.y=WH/2;g.add(b);
+  const cap=box(HW,.3,1.3,'#39424e');cap.position.y=WH+.1;g.add(cap);for(const x of[-1.58,1.58]){const m=box(1.6,1.15,1,[0,1,2,3].map(()=>paper('#4c5665')).concat(stoneM(),paper('#4c5665')));m.position.set(x,WH+.8,0);g.add(m);const c=box(1.8,.2,1.25,'#78838f');c.position.set(x,WH+1.45,0);g.add(c)}
+  g.rotation.y=-sd*Math.PI/2;put(g,sd*7.1,.2,i*HW-14);loop.push([g,N*HW])}
+const M=12;for(const sd of[-1,1])for(let i=0;i<M;i++){const t=(i+(sd>0?1:0))%2,o=t?sprite('tree',1.9,3.17):sprite('lamp',1.15,3.72);put(o,sd*(t?5.2:4.5),.2,i*11-8+(sd>0?4:0));loop.push([o,M*11])}
+
+/* ---------- the knight, seen from behind ---------- */
+const fox=new THREE.Group(), pup=new THREE.Group();fox.add(pup);scene.add(fox);const FW=2.25, FH=2.72;
+const part=(n,x,y,z)=>{const g=new THREE.Group(),m=sprite(n,FW,FH,.05);g.position.set(x,y,z);m.position.set(-x,-.08-y,0);g.add(m);pup.add(g);return g};
+const legL=part('f_legL',-.35,.3,-.03), legR=part('f_legR',.35,.3,-.05), backP=part('f_back',0,0,.07), frontP=part('f_front',0,0,.07), tail=part('f_tail',-.05,2.25,.12);
+const me={lane:0,x:0,y:0,vy:0,slide:0,ph:0,hit:0,bump:0,cheer:0};
+
+/* ---------- what stands on the road ---------- */
+let things=[], gate=null, bits=[];
+const KIND={crate(){if(Math.random()<.5)return sprite('mon'+pick([0,1,2]),1.95,1.68,.1);const g=new THREE.Group(),b=box(1.9,1.55,1,[0,1,2,3].map(i=>paper(i===2?'#b17a45':'#6d4626')).concat(printed('crate'),paper('#6d4626')));b.position.y=.78;g.add(b);return g},barrier:()=>sprite('barrier',2.15,2.35,.18),post:()=>sprite('post',1.62,2.95,.16)};
+const thing=(kind,lane,s,y=0)=>{const o=kind==='coin'?new THREE.Group():KIND[kind]();if(kind==='coin'){const m=new THREE.Mesh(plane(.85,.85),cut('coin'));m.castShadow=true;o.add(m)}put(o,lane*LANE,y,s);things.push({kind,lane,s,y,o,on:true})};
+// a picture made of letters
+function label(t,w,h,px=104){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle='#eef1e9';x.fillRect(0,0,c.width,c.height);x.fillStyle='#171c22';x.textAlign='center';x.textBaseline='middle';do x.font=`800 ${px}px Alegreya,Georgia,serif`;while(x.measureText(t).width>470&&(px-=3)>20);x.fillText(t,256,c.height/2+4);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=aniso;return new THREE.Mesh(plane(w,h),new THREE.MeshLambertMaterial({map:tx}))}
+function makeGate(s,words){const g=new THREE.Group(),doors=[];
+  for(const x of[-1.5,-.5,.5,1.5]){const p=box(.3,4.1,.6,[0,1,2,3].map(()=>paper('#4c5665')).concat(stoneM(),paper('#4c5665')));p.position.set(x*LANE,2.05,0);g.add(p)}
+  const top=box(3*LANE+.5,.95,.6,[0,1,2,3].map(()=>paper('#78838f')).concat(printed('gtop'),paper('#78838f')));top.position.y=4.35;g.add(top);
+  words.forEach((w,i)=>{const d=new THREE.Group(),c=['red','gold','teal'][i],W=LANE-.26;d.position.set((i-1.5)*LANE+.13,0,0);
+    const b=box(W,3.8,.14,[0,1,2,3].map(()=>paper('#5d3a20')).concat(printed(['dr','dg','dt'][i]),paper('#5d3a20')));b.position.set(W/2,1.92,0);d.add(b);const l=label(w,W-.1,.62);l.position.set(W/2,3.3,.1);d.add(l);g.add(d);doors.push(d)});
+  put(g,0,0,s);return{s,g,doors,words}}
+const drop=o=>{world.remove(o)};
+/* one stretch of road after a right answer: the rows of things on it */
+function rows(from,len,level){const n=level<0?0:level<4?2:3, gap=(len-24)/Math.max(1,n);
+  for(let r=0;r<n;r++){const s=from+18+gap*r+gap*.3, k=Math.random(), free=pick([-1,0,1]);
+    if(k<.3){for(const l of[-1,0,1])thing('crate',l,s);for(let i=-1;i<=1;i++)thing('coin',free,s+i*2.1,2.5-Math.abs(i)*.5)}
+    else if(k<.55){for(const l of[-1,0,1])thing('barrier',l,s);for(let i=0;i<2;i++)thing('coin',free,s+3+i*1.9,.9)}
+    else{for(const l of[-1,0,1])if(l!==free)thing(pick(['post','crate','barrier','post']),l,s);for(let i=0;i<3;i++)thing('coin',free,s-2+i*2,.9)}}}
+// the first stretch teaches: each row waits until the child does the right thing
+function lesson(from){me.lane=0;for(const l of[-1,0,1]){thing('crate',l,from+24);thing('barrier',l,from+45)}thing('post',0,from+66);for(let i=-1;i<=1;i++)thing('coin',0,from+24+i*2.1,2.5-Math.abs(i)*.5);for(const l of[-1,1])for(let i=0;i<2;i++)thing('coin',l,from+66+i*2,.9);
+  teach=[{s:from+24,act:'up'},{s:from+45,act:'down'},{s:from+66,act:'side'}]}
+let teach=[];
+
+/* ---------- the run ---------- */
+const TOP=15.5;let paused=false, D=0, v=0, from=0, goal=0, mode='wait', slowed=null, onStop=null;
+const can=()=>mode==='run'&&!paused&&me.hit<.5;
+const acts={left(){side(-1)},right(){side(1)},
+  up(){if(!can()||slowed&&slowed.act!=='up')return;if(me.y<.05){me.vy=11.2;me.slide=0;told('up')}},
+  down(){if(!can()||slowed&&slowed.act!=='down')return;if(me.y>.05)me.vy=-16;me.slide=.78;told('down')}};
+const side=d=>{if(!can()||slowed&&slowed.act!=='side')return;const l=clamp(me.lane+d,-1,1);if(l!==me.lane){me.lane=l;told('side')}};
+const told=a=>{if(slowed&&slowed.act===a){teach.shift();slowed=null;window.onTeach?.(null)}};
+function hitTest(){for(const t of things){if(!t.on)continue;const dz=t.s-D;if(t.kind==='coin'){
+      if(MAGNET&&dz<5&&dz>-.5&&Math.abs(t.lane-me.lane)<=1){t.o.position.x+=(me.x-t.o.position.x)*.2;t.o.position.y+=(me.y+1.1-t.o.position.y)*.2}
+      if(Math.abs(dz)<.75&&Math.abs(t.o.position.x-me.x)<1&&Math.abs(t.o.position.y-me.y-(me.slide?.6:1.1))<1.35){t.on=false;bits.push({o:t.o,t:0,coin:true});window.onCoin?.()}continue}
+    if(dz>.75||dz<-.5||Math.abs(t.lane*LANE-me.x)>1.15)continue;
+    if(t.kind==='crate'&&me.y>.95||t.kind==='barrier'&&me.slide>0)continue;
+    t.on=false;me.hit=.9;v*=.3;bits.push({o:t.o,t:0,dir:Math.random()<.5?-1:1})}}
+function step(dt){
+  if(paused)return;if(mode==='run'){const left=goal-D;let k=1;
+    const n=teach[0];if(n&&n.act==='side'&&me.lane){if(n.s-D<9)teach.shift()}else if(n&&n.s-D<(n.act==='side'?9:6.2)){if(!slowed){slowed=n;window.onTeach?.(n.act)}k=0}
+    me.hit=Math.max(0,me.hit-dt);v+=((TOP)-v)*Math.min(1,dt*(me.hit?1.4:3));v=Math.min(v,Math.sqrt(2*16*Math.max(0,left))+.25);
+    const go=Math.min(left,v*dt*k);D+=go;if(k)me.ph+=dt*(6+v*.62);
+    if(k){hitTest();window.onEnergy?.(clamp((goal-D)/(goal-from),0,1))}
+    if(!k){dt=0}
+    if(goal-D<.02){mode='wait';v=0;me.slide=0;onStop?.()}}
+  me.x+=(me.lane*LANE-me.x)*Math.min(1,dt*13);
+  if(me.y>0||me.vy){me.y+=me.vy*dt;me.vy-=29*dt;if(me.y<=0){me.y=0;me.vy=0}}
+  me.slide=Math.max(0,me.slide-dt)}
+function pose(t,dt){const run=mode==='run'?Math.min(1,v/6):0,s=Math.sin(me.ph),sl=me.slide>0;
+  fox.position.set(me.x,me.y+(me.y?0:Math.abs(Math.cos(me.ph))*.14*run),-me.bump);
+  const k=Math.min(1,dt*16),rx=sl?1.12:0;pup.rotation.x+=(rx-pup.rotation.x)*k;pup.rotation.z+=((me.x-me.lane*LANE)*.13+s*.05*run+(me.hit>.3?Math.sin(t/35)*.16:0)-pup.rotation.z)*k;
+  legL.position.y=.3+Math.max(0,s)*.5*run+(me.y?.12:0);legR.position.y=.3+Math.max(0,-s)*.5*run+(me.y?-.05:0);legL.rotation.x=s*.5*run;legR.rotation.x=-s*.5*run;
+  tail.rotation.z=run?Math.sin(t/70)*.16-.06:calm?0:Math.sin(t/380)*.08;frontP.visible=facing;backP.visible=!facing;tail.position.z=facing?-.12:.12;
+  pup.scale.y=1+(mode==='run'||calm?0:Math.sin(t/420)*.012);if(me.cheer&&!me.y&&!me.vy){me.vy=8;me.cheer--}}
+
+/* ---------- camera ---------- */
+let facing=true, pad=[0,0], padNow=[0,0], tx=1, ty=1, first=true;const eye=new THREE.Vector3();
+function lens(){const w=innerWidth,h=innerHeight,[b,t]=padNow,f=Math.tan(cam.fov*Math.PI/360);ty=f*Math.max(.25,1-(t+b)/h);tx=f*w/h;cam.aspect=w/h;cam.setViewOffset(w,h,0,(b-t)/2,w,h);cam.updateProjectionMatrix()}
+const size=()=>{gl.setSize(innerWidth,innerHeight,false);lens()};
+function film(dt){const k=first||calm?1:1-Math.exp(-dt*5),ask=mode!=='run';
+  if(Math.abs(pad[0]-padNow[0])+Math.abs(pad[1]-padNow[1])>.5){padNow=padNow.map((p,i)=>p+(pad[i]-p)*k);lens()}
+  // at a gate all three doors must fit; on the run the three lanes near him
+  const r=ask&&gate?Math.max(4.1/tx,3.1/ty)-7+1.5:Math.max(8.2,2.95/tx);
+  const to=ask&&gate?[0,3.4,Math.max(r,7.6)]:[me.x*.72,4.5+r*.06,r];
+  eye.x+=(to[0]-eye.x)*(first?1:Math.min(1,dt*9));eye.y+=(to[1]-eye.y)*k;eye.z+=(to[2]-eye.z)*k;
+  cam.position.copy(eye);cam.rotation.set(0,0,0);tilt+=((ask&&gate?-.1:-.22)-tilt)*k;cam.rotation.x=tilt;first=false;far.forEach(m=>m.position.x=eye.x*.9)}
+let tilt=-.2;
+
+/* ---------- draw ---------- */
+let last=performance.now(), slow=0;const tw=[];
+const move=(ms,fn,then)=>tw.push({t0:performance.now(),ms:calm?1:ms,fn,then});
+function frame(t){requestAnimationFrame(frame);const ms=t-last;last=t;if(document.hidden)return;
+  slow=ms>40&&ms<900?slow+1:Math.max(0,slow-2);if(slow>20){slow=-30;if(gl.getPixelRatio()>1){gl.setPixelRatio(Math.max(1,gl.getPixelRatio()-.5));size()}else sun.castShadow=false}
+  // small steps, so that on a slow phone he can't run through a thing
+  let dt=Math.min(.12,ms/1000);for(let q=dt;q>0;q-=.02)step(Math.min(.02,q));
+  for(let i=tw.length-1;i>=0;i--){const w=tw[i],k=clamp((t-w.t0)/w.ms,0,1);w.fn(k);if(k===1){tw.splice(i,1);w.then&&w.then()}}
+  world.position.z=D;roll.forEach(([x,n])=>x.offset.y=(D/n)%1);
+  for(const[o,len]of loop)while(-o.position.z-D<-17)o.position.z-=len;
+  things=things.filter(h=>{if(h.kind==='coin'&&h.on)h.o.rotation.y=t/260+h.s*.3;if(h.s-D<-14){drop(h.o);return false}return h.on||true});
+  bits=bits.filter(b=>{b.t+=dt;if(b.coin){b.o.position.y+=dt*7;b.o.position.z-=dt*9;b.o.scale.setScalar(Math.max(.01,1-b.t*2.6))}else{b.o.position.x+=b.dir*dt*7;b.o.position.y+=dt*(7-b.t*20);b.o.position.z-=dt*10;b.o.rotation.z-=b.dir*dt*7}if(b.t>(b.coin?.38:1.1)){b.o.visible=false;return false}return true});
+  olds=olds.filter(g=>g.s-D>-14||(drop(g.g),false));
+  pose(t,dt);film(dt);gl.render(scene,cam)}
+let olds=[];
+
+/* ---------- what play.js can ask for ---------- */
+window.Run={acts,cam,scene,
+  // the first gate: he already stands before it
+  first(words){gate=makeGate(D+7,words)},
+  next(len,words,o={}){ // the door is open: run on to the next gate
+    from=D;const old=gate;if(old)olds.push(old);
+    if(o.lesson)lesson(D+4);else rows(D+6,len,o.level);
+    if(words){gate=makeGate(D+len+7,words);goal=D+len}
+    else{for(let i=0;i<24;i++)thing('coin',[0,0,1,1,0,0,-1,-1][Math.floor(i/3)%8],D+16+i*2,.9);gate=makeGate(D+len+12,[]);goal=D+len}
+    mode='run';v=7;onStop=o.stop},
+  // he runs to a door: it opens, or he bumps into it
+  door(i,ok,then){const d=gate.doors[i];me.lane=i-1;
+    if(ok)move(520,t=>{d.rotation.y=1.75*ease(t)},then);
+    else move(760,t=>{me.bump=t<.45?ease(t/.45)*5.6:5.6*(1-ease((t-.45)/.55));const q=t<.45?0:1-t;d.position.z=-Math.sin(q*30)*.12*q},()=>{me.bump=0;d.position.z=0;then&&then()})},
+  cheer(){me.cheer=4;facing=true}, turn(){facing=false}, state:()=>({mode,D,goal,v,lane:me.lane,y:me.y,slide:me.slide,slowed,hit:me.hit,things:things.filter(t=>t.on).map(t=>[t.kind,t.lane,t.s-D])}),
+  pause(on){paused=on}, cover(b,t){pad=[b,t]}};
+/* ---------- fingers and keys: a swipe counts as soon as it is long enough ---------- */
+let p0=null;
+addEventListener('pointerdown',e=>{if(e.target===canvas)p0=[e.clientX,e.clientY]});
+addEventListener('pointermove',e=>{if(!p0)return;const x=e.clientX-p0[0],y=e.clientY-p0[1];if(Math.max(Math.abs(x),Math.abs(y))<26)return;p0=null;acts[Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down')]()});
+addEventListener('pointerup',()=>p0=null);addEventListener('pointercancel',()=>p0=null);
+addEventListener('keydown',e=>{const a={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',' ':'up',ArrowDown:'down',s:'down'}[e.key];if(a&&mode==='run'){e.preventDefault();if(!e.repeat)acts[a]()}});
+addEventListener('resize',size);size();await document.fonts?.load('800 40px Alegreya').catch(()=>{});window.onRunReady?.();window.ready3=1;requestAnimationFrame(frame)}
+start().catch(e=>{document.querySelector('#panel').textContent='The game can’t open on this device. Please try another browser.';console.error(e)});
+}

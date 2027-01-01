@@ -1,7 +1,8 @@
 /* KET Unit 1: People and Relationships. w: word, zh: the teacher's Chinese, ex: the teacher's sentence and its Chinese, def: the question and its Chinese */
 const CASE = {
   id: "ket-u1", title: "The Birthday Present",
-  intro: ["Word ghosts are hiding in Grace’s living room! Can you catch them all?","Grace 家的客廳裡躲了好多單字小鬼！你能把牠們全部抓起來嗎？"],
+  intro: ["It’s Grace’s birthday! Help the little knight take her present to the party.","Grace 今天生日！幫小勇者把禮物送到派對上吧！"],
+  end: ["You made it to the party!","趕上派對了！"],
   // words whose meanings are too close to stand side by side in one question
   close: [["kind","polite","fair"],["alone","single"],["partner","member","penfriend"]],
   // the kind of word (a: adjective, v: verb, the others are nouns), so that the four words in a question are alike
