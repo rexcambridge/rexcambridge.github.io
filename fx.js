@@ -1,4 +1,4 @@
-/* Effects: sword aura, the three elements, the three special swords, Chrissy's look, the sword in the stone.
+/* Effects: sword aura, the three elements, the three special swords, the sword in the stone.
    Everything is drawn in code. Colours that glow are added to the picture ("lighter"), so they look like light. */
 const PAL = {
   gold: { l:'#fffbe0', c:'#ffd84f', d:'#e8871a' },
@@ -129,24 +129,6 @@ function drawSword(g, kind, t, still){
   g.closePath(); g.fill(); line(.9);
   g.fillStyle = p.d; circle(g,7.3,0,1.7); g.fill(); line(.6); g.fillStyle = '#fff'; circle(g,6.8,-.5,.55); g.fill();
 }
-
-/* ---------- Chrissy, king of the words: the same skeleton as the GEPT king, with colours and hair of their own ---------- */
-function chrissyLook(g, t, part){
-  const sw = Math.sin(t*2.6)*1.2, hg = g.createLinearGradient(-6,-16,12,14); hg.addColorStop(0, RX.hair1); hg.addColorStop(.5, RX.hair); hg.addColorStop(1, RX.hair2);
-  g.fillStyle = hg; g.strokeStyle = RX.ink;
-  if(part === 0){ g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8,-9); g.bezierCurveTo(-6,-16.5,8,-17,12,-8); g.bezierCurveTo(15,-2,12,4,16 + sw*.6,9); g.quadraticCurveTo(18 + sw,12.5,15.4 + sw,15.6);
-    g.quadraticCurveTo(13.4,13.6,12.4,15); g.quadraticCurveTo(12 + sw*.6,18,8.6 + sw*.6,19); g.quadraticCurveTo(8,15.6,5.6,15.6); g.quadraticCurveTo(3.4,15,2.6,10); g.lineTo(1,-2); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = RX.hair2; g.lineWidth = .9; [[5,-11,9,4,11.5 + sw*.5,13],[1,-10,5,4,7.6 + sw*.4,14.5]].forEach(a => { g.beginPath(); g.moveTo(a[0],a[1]); g.quadraticCurveTo(a[2],a[3],a[4],a[5]); g.stroke(); }); return; }
-  g.lineWidth = 1.3; g.beginPath(); g.moveTo(5.6,-9); g.bezierCurveTo(4,-16,-8,-16.6,-10.6,-8.4); g.quadraticCurveTo(-12.4,-4.4,-11.6,-1.4); g.quadraticCurveTo(-9.6,-5.4,-4.6,-6.8); g.quadraticCurveTo(-1,-7.6,.6,-9.4); g.quadraticCurveTo(1.4,-3,4.4,1.4); g.quadraticCurveTo(3.4,7,5.4,11.4 + sw*.3); g.quadraticCurveTo(9,6,8.2,-1); g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(255,214,170,.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-7,-11.4); g.quadraticCurveTo(-2,-15,3.6,-12.4); g.stroke();
-  // a small gold crown
-  const au = g.createLinearGradient(0,-22,0,-13); au.addColorStop(0,'#fff0b0'); au.addColorStop(1,'#d99a2b'); g.fillStyle = au; g.strokeStyle = RX.ink; g.lineWidth = 1.2;
-  g.save(); g.translate(.5,-13.4); g.rotate(-.08); g.beginPath(); g.moveTo(-7,1); g.lineTo(-8,-5); g.lineTo(-4,-2.4); g.lineTo(-.4,-8); g.lineTo(3.4,-2.6); g.lineTo(7.4,-5.4); g.lineTo(6.6,1); g.quadraticCurveTo(0,-1,-7,1); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#e0559c'; circle(g,-.3,-2.6,1.3); g.fill(); g.restore();
-}
-const CHRISSY = { look:chrissyLook, hair:'#5a3522', hair1:'#9a6238', hair2:'#2f1a12', nv:'#3a2a62', nv2:'#211640', th:'#54407e', thd:'#3a2a5c', th2:'#1a1030',
-  red:'#1f9d98', red2:'#0e5558', sc0:'#48c9bf', sc1:'#1a8480', cape:'#7b2f8e', cape2:'#3a1250', gem:'#ff7ac0',
-  blade:['#fff0fa','#f0b4dc','#7a4a96','#c49ad8','#ffe6f6'], glow:'#ff7ac8', rune:'255,170,225', beam:'#ff9ad4', wave:'#ff9ad4', spark:'#ffb4e0', aura:'rgba(255,190,120,.34)', auraC:'255,150,215', mote:['#fff1b8','#ffc4ea'] };
 
 /* ---------- the sword in the stone: q.t time since the start, q.pull 0 to 1 (drawn up), q.walk 0 to 1 ---------- */
 let gladeCv = {};

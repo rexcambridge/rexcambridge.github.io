@@ -11,6 +11,7 @@ Object.assign(SFX, {
   water(){ noise(1.1, { vol:.34, filter:'lowpass', freq:500, slide:1700, attack:.25 }); tone(180, .9, { vol:.12, slide:240, attack:.2 }); },
   fire(){ noise(1.2, { vol:.4, filter:'lowpass', freq:900, slide:-500, attack:.05 }); noise(.9, { vol:.12, freq:2400, q:.5 }); tone(70, .9, { vol:.5, slide:-30 }); },
   wind(){ noise(1.3, { vol:.34, freq:500, q:2.5, slide:1500, attack:.3 }); noise(1, { vol:.14, freq:2200, q:3, slide:-1200, attack:.2, delay:.25 }); },
+  spell(){ [1568,1319,1760,2093].forEach((f,i) => tone(f, .22, { type:'triangle', vol:.1, delay:i*.05, slide:180 })); noise(.35, { vol:.1, filter:'highpass', freq:3800 }); },
   point(){ tone(988, .08, { type:'triangle', vol:.13 }); tone(1319, .2, { type:'triangle', vol:.13, delay:.07 }); },
   wrong(){ tone(220, .2, { type:'triangle', vol:.13, slide:-60 }); tone(165, .28, { type:'triangle', vol:.13, delay:.14, slide:-40 }); }
 });
@@ -178,6 +179,23 @@ const ELEMENT = {
 };
 
 /* ---------- the boss ---------- */
+/* Chrissy's magic. Small: three star bolts with a tail. Heavy: a magic circle opens above the knight and starlight falls. */
+async function mageSpell(b, h, p, heavy, land){
+  const star = (g, x, y, r, rot) => { glow(g, x, y, r*3.4, p.c, .9); g.globalAlpha = 1; g.fillStyle = p.c; star5(g, x, y, r*1.25, rot); g.fill(); g.fillStyle = '#ffffff'; star5(g, x, y, r*.75, rot); g.fill(); };
+  if(!heavy){
+    b.atkAnim = .6; await sleep(.24); const s = b.tip ? b.tip.slice() : [b.x - 40, CY - 40]; sfx('spell');
+    fx({ dur:.35, draw:(g,q,t) => light(g, () => { magicCircle(g, s[0] - 6, s[1], 34*outC(q*2), 1, t*3, p, 1 - q); glow(g, s[0], s[1], 60*(1-q), p.c, 1); }) });
+    const bolt = i => fx({ dur:.42, draw:(g,q) => light(g, () => { const at = v => { const k = v*v*(1.6 - .6*v); return [lerp(s[0], h.x + 10, k), lerp(s[1], CY + 4, k) + Math.sin(v*3.14)*[-58,6,46][i]]; };
+      for(let j=9;j>0;j--){ const [x, y] = at(Math.max(0, q - j*.03)); glow(g, x, y, 15 - j, j % 2 ? p.c : '#ffd88a', .55*(1 - j/10)); } const [x, y] = at(q); star(g, x, y, 10, q*14); if(Math.random() < .5) puff({ x, y, vx:rnd(-30,60), vy:rnd(-30,30), kind:'dot', r:rnd(1,2.2), life:.45, col:p.l }); }) });
+    bolt(0); await sleep(.07); bolt(1); await sleep(.07); await bolt(2); return land();
+  }
+  b.cast = true; const y0 = 74; sfx('ultCharge');
+  fx({ dur:1.2, draw:(g,q,t) => light(g, () => { const a = Math.min(1, q*6)*Math.min(1, (1-q)*5); magicCircle(g, h.x + 6, y0, 74*outC(q*3), .34, t*2, p, a); magicCircle(g, h.x + 6, y0 - 20, 46*outC(q*3 - .4), .34, -t*2.4, p, a*.8); glow(g, h.x + 6, y0, 80, p.c, .5*a); }) });
+  await sleep(.5); b.cast = false; b.atkAnim = .4; sfx('ultLaunch');
+  for(let i=0;i<7;i++){ const x = h.x + 6 + [-34,22,-10,38,-24,10,0][i]; fx({ dur:.24, draw:(g,q) => light(g, () => { const y = lerp(y0, GROUND - 6, q*q); g.globalAlpha = .7; const gr = g.createLinearGradient(0, y - 74, 0, y); gr.addColorStop(0, p.c + '00'); gr.addColorStop(1, p.l); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x, y - 74*q); g.lineTo(x + 5, y); g.fill(); star(g, x, y, i === 6 ? 15 : 9, q*6 + i); }) }).then(() => { if(D){ burst(x, GROUND - 4, 7, p, 220); } }); if(i < 6) await sleep(.055); }
+  await sleep(.2); fx({ dur:.5, back:true, draw:(g,q) => light(g, () => pillar(g, h.x + 6, 46*(1 - q*.7), 1 - q, p)) }); return land();
+}
+
 async function bossTurn(){
   const b = D.boss;
   if(b.burn > 0){ b.burn--; sfx('fire'); hitBoss(RULES.burn.dmg, { size:26, col:PAL.fire.l, sub:'著火' }); burst(BX, CY, 14, PAL.fire, 220); await sleep(.65); if(b.hp <= 0) return; }
@@ -188,7 +206,8 @@ async function bossTurn(){
     D.hp = Math.max(0, D.hp - dmg); h.hurt = .5; sfx('wall'); shake(heavy ? .8 : .4); D.flash = heavy ? .5 : .15; D.flashCol = '255,120,120'; burst(h.x, CY, heavy ? 34 : 16, p, 280); dust(h.x, 6); num(h.x, CY - 42, '-' + dmg, '#ff8f86', heavy ? 42 : 32); ui.hud(); return false; };
   let blocked = false;
   if(heavy){ D.darkTo = .55; D.banner = { text:'重擊！', t:0, dur:.9 }; sfx('boss'); gather(b.x - 20, CY - 16, p, .7); fx({ dur:.7, back:true, draw:(g,q,t) => light(g, () => { for(let i=0;i<3;i++) ring(g, b.x, GROUND + 8, 90*(1 - (t*1.6 + i/3) % 1), 3, p.c, (t*1.6 + i/3) % 1, .26); }) }); await sleep(.7); }
-  if(b.king){ // the king throws sword aura
+  if(b.pal){ blocked = await mageSpell(b, h, p, heavy, land);
+  }else if(b.king){ // the king throws sword aura
     b.atkAnim = .6; await sleep(.27); sfx(heavy ? 'ultLaunch' : 'aura'); const R = heavy ? 62 : 38;
     await fx({ dur:heavy ? .34 : .3, draw:(g,q) => light(g, () => { const x = lerp(b.x - 44, h.x + 14, q); for(let i=3;i>0;i--) moon(g, x + i*19*q, CY, R*.94, 15, 0, p, .15*(4-i), -1); glow(g, x, CY, R*1.7, p.c, .6); moon(g, x, CY, R, heavy ? 28 : 18, 0, p, 1, -1); }) });
     blocked = land();
