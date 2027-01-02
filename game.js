@@ -5,7 +5,7 @@ const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = M
 const ALL = new URLSearchParams(location.search).has('all'), TRIAL = window.TRIAL || ALL, KEY = 'cambridge-sword' + (TRIAL ? '-teacher' : '');
 const S = Object.assign({ done:{}, swords:[], equip:null, mute:false, level:'flyers', open:TRIAL }, (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })());
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-const levelOf = id => LEVELS.find(l => l.id === id), key = (l, n) => l + '-' + n, units = l => WORDS[l];
+const levelOf = id => LEVELS.find(l => l.id === id), key = (l, n) => l + '-' + n, units = l => levelOf(l).soon ? [] : WORDS[l];
 const stars = (l, n) => S.done[key(l, n)] || 0;
 const isOpen = (l, n) => S.open || (n === 'last' ? units(l).every(u => stars(l, u.n)) : n === 1 || stars(l, n - 1) > 0);
 const starRow = n => `<span class="stars" aria-label="${n} 顆星">${[1,2,3].map(i => IC.star(i <= n)).join('')}</span>`;
@@ -13,7 +13,9 @@ const starRow = n => `<span class="stars" aria-label="${n} 顆星">${[1,2,3].map
 
 /* ---------- questions: English word and Chinese meaning, one tap ---------- */
 const content = z => z.replace(/[a-z]+\.|[（(].*?[）)]|[的地得了著是有在使…；;、，,\s／/]/g, '');
-function clash(a, b){ if(a.w.toLowerCase() === b.w.toLowerCase()) return true; const A = content(a.zh); return [...content(b.zh)].some(c => A.includes(c)); }
+// words that mean almost the same but share no Chinese character: never in one question
+const NEAR = ['amazing wonderful excellent lovely', 'strange unusual', 'chat conversation', 'happen appear', 'group team', 'pleased excited', 'job business'].map(s => s.split(' '));
+function clash(a, b){ if(a.w.toLowerCase() === b.w.toLowerCase() || NEAR.some(n => n.includes(a.w) && n.includes(b.w))) return true; const A = content(a.zh); return [...content(b.zh)].some(c => A.includes(c)); }
 function makeQ(x, unitWords, levelWords, flip){
   const pos = (x.pos || '').split('/')[0], out = [], pools = [unitWords.filter(y => (y.pos || '').split('/')[0] === pos), levelWords.filter(y => (y.pos || '').split('/')[0] === pos), levelWords];
   for(const pool of pools) for(const y of shuffle(pool)){ if(out.length === 3) break; if(clash(x, y) || out.some(o => clash(o, y))) continue; out.push(y); }
@@ -44,7 +46,7 @@ function home(){
     ${us.length ? `<div class="bar"><i style="width:${100*n/us.length}%"></i></div><p class="lead">${L.name}：過了 ${n} 關，全部 ${us.length} 關，再加最後一關</p>
     <div class="map">${us.map(u => { const o = isOpen(L.id, u.n), s = stars(L.id, u.n); return `<button class="unit ${o ? '' : 'lock'} ${s ? 'done' : ''}" data-u="${u.n}" ${o ? '' : 'disabled'}><span class="no latin">${u.n}</span><span class="t"><b class="latin">${esc(u.en)}</b><small>${esc(u.zh)}</small></span>${o ? starRow(s) : IC.lock}</button>`; }).join('')}
       <button class="unit last ${isOpen(L.id,'last') ? '' : 'lock'}" data-u="last" ${isOpen(L.id,'last') ? '' : 'disabled'}><span class="no">${IC.sword}</span><span class="t"><b>最後一關</b><small>打贏就能拔出${sw.name}</small></span>${isOpen(L.id,'last') ? starRow(stars(L.id,'last')) : IC.lock}</button></div>`
-    : `<div class="sheet empty"><h3>${L.name} 還在準備</h3><p>收到老師的 ${L.name} 字表，關卡就會放進來。</p></div>`}`;
+    : `<div class="sheet empty"><h3>${L.name} 還在準備</h3><p>先從 Flyers 開始練劍吧！</p></div>`}`;
   const king = { kind:'boss', rex:true, pal:L.king === 'chrissy' ? CHRISSY : null, scale:3.5, hp:1, maxHp:1, state:'walk', moving:false, t:0, stun:0, flash:0, atkAnim:0 };
   paint($('cv'), W, 210, (g, t) => { g.translate(0, -66); g.drawImage(makeBg('forest'), 0, 0, W, H); king.t = t; king.x = W*.74; drawEnemy(g, king, THEMES.forest, false); const c = t % 4, p = PAL[S.equip || 'gold'];
     drawHero(g, THEMES.forest, Object.assign({ x:W*.25, s:1.9, slash:c > 1 && c < 1.32 ? c - 1 : -1, sword:S.equip, charge:c > .5 && c < 1 }, KNIGHT), t);

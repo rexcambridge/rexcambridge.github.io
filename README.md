@@ -7,4 +7,4 @@ A turn-based 2D sword fight for Cambridge Flyers, KET and PET words, in the art 
 - One turn: answer a word, get courage points, choose a move, then the boss attacks. Three bosses in a stage; the third is the king of the words (Chrissy in Flyers and KET, Rex in PET).
 - The last stage of a level opens when all its units are passed. Winning it gives the sword of the level (water, fire, wind) and its skill for every later fight. There is no other way to get it.
 - `/?all` opens everything and shows the teacher's try-out panel (own record).
-- New level: fill `WORDS.pet` in `words.js`. After a change raise `?v=` in `index.html`.
+- Flyers is open; KET and PET show "not ready" until `soon` is removed in `rules.js`. KET words are in; `WORDS.pet` in `words.js` is empty. After a change raise `?v=` in `index.html`.

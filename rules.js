@@ -14,10 +14,10 @@ const RULES = {
   },
   burn:{ dmg:5, turns:3 }, splash:{ hp:8 }
 };
-const LEVELS = [
+const LEVELS = [   // soon: the page says that the level is not ready yet
   { id:'flyers', name:'Flyers', sub:'劍橋兒童英檢', sword:'water', atk:1,    hp:1,    king:'chrissy' },
-  { id:'ket',    name:'KET',    sub:'A2 Key',       sword:'fire',  atk:1.08, hp:1.1, king:'chrissy' },
-  { id:'pet',    name:'PET',    sub:'B1 Preliminary', sword:'wind', atk:1.15, hp:1.2, king:'rex' }
+  { id:'ket', soon:true, name:'KET',    sub:'A2 Key',       sword:'fire',  atk:1.08, hp:1.1, king:'chrissy' },
+  { id:'pet', soon:true, name:'PET',    sub:'B1 Preliminary', sword:'wind', atk:1.15, hp:1.2, king:'rex' }
 ];
 const FINAL_WORDS = 30;
 // three bosses for a stage: k = how far in the level (0 to 1), final = the last stage
