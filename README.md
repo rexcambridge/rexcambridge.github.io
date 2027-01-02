@@ -1,10 +1,10 @@
-# Cambridge Room
+# Cambridge word king (劍橋字彙王)
 
-A 3D paper-craft detective game for Cambridge KET, PET and FCE vocabulary. Live so far: KET Units 1 and 2.
+A turn-based 2D sword fight for Cambridge Flyers, KET and PET words, in the art style of the GEPT hero tower.
 
-- `index.html` is the only page. `home.js` shows the detective's agency, its shop and the cases, or opens a case with `?unit=N`. A case opens when the one before it is finished (kept in the browser's localStorage). `/?all` opens every case and gives 999 points, for teachers (own record).
-- Points: 30 for a closed case, 10 for each star, 2 for each ghost. The shop's things are `ITEMS` in `home.js`, their pictures are in `img/agency/`; `Fox.dress` puts scarf, coat and torch on the fox at home and in the 3D rooms.
-- `unitN.js`: words, texts, answers, Chinese (`ZHC`) and panel texts (`CASE.ui`). `roomN.js`: the 3D room. `texturesN.js`: its paper cut-outs.
-- `play.js` (the game) and `room.js` (walking, light, ghosts) are the same for every unit.
-- Step types: `choose` (a = right option), `trail` ([right word, 3 wrong words]; the sentence is the word's example), `fill` (`{opts,a}` to tap, `{ans,root}` to type).
-- After a change, raise `?v=` in `index.html` and `V_` in `home.js`.
+- `index.html`: the page and its CSS. `game.js`: pages, questions, progress (localStorage `cambridge-sword`). `duel.js`: the fight, the moves, the bosses. `fx.js`: effects, the three swords, Chrissy's look, the sword in the stone. `rules.js`: all numbers of the fight; `node tools/sim.js` shows how often a player wins. `words.js`: the teacher's lists.
+- `art.js` (knight, monsters, kings, backgrounds, sounds) is made from the GEPT site by `tools/extract.py`; do not edit it by hand.
+- One turn: answer a word, get courage points, choose a move, then the boss attacks. Three bosses in a stage; the third is the king of the words (Chrissy in Flyers and KET, Rex in PET).
+- The last stage of a level opens when all its units are passed. Winning it gives the sword of the level (water, fire, wind) and its skill for every later fight. There is no other way to get it.
+- `/?all` opens everything and shows the teacher's try-out panel (own record).
+- New level: fill `WORDS.pet` in `words.js`. After a change raise `?v=` in `index.html`.
