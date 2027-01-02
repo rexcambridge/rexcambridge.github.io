@@ -4,7 +4,7 @@
 const UNITS=[
   {n:1,title:'The Party Invitation',name:'Family and Friends',zh:'家庭與朋友',files:['flyers1.js']},
   {n:2}]; // no title yet: "coming soon"
-const V_='?v=13';
+const V_='?v=14';
 /* ---------- what the player has: kept on this device only ---------- */
 const Progress=(()=>{
   const params=new URLSearchParams(location.search);let all=params.has('all');try{if(all)sessionStorage.setItem('cambridge-room','all');all=all||sessionStorage.getItem('cambridge-room')==='all'}catch(e){}
@@ -13,7 +13,7 @@ const Progress=(()=>{
   const d={stars:{},en:false,own:[],wear:[],name:'',...old};
   d.points??=all?999:Object.values(d.stars).reduce((n,s)=>n+30+10*s,0);
   const keep=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}};
-  return {stars:n=>d.stars[n]||0,en:()=>!!d.en,lang(en){d.en=!!en;keep()},open:n=>all||n===1||!!d.stars[n-1],unit:+params.get('unit')||0,
+  return {stars:n=>d.stars[n]||0,en:()=>!!d.en,lang(en){d.en=!!en;keep()},quiet:()=>!!d.quiet,hush(q){d.quiet=!!q;keep()},open:n=>all||n===1||!!d.stars[n-1],unit:+params.get('unit')||0,
     // a run is done: 30 points, 10 for each star and 1 for each coin. Playing a case again gives points too
     finish(n,s,coins){const p=30+10*s+coins;d.stars[n]=Math.max(s,d.stars[n]||0);d.points+=p;keep();return p},
     points:()=>d.points,has:i=>d.own.includes(i),wears:i=>d.wear.includes(i),name:()=>d.name,call(n){d.name=n.trim().slice(0,14);keep()},
@@ -54,7 +54,7 @@ if(UNIT){
   document.body.classList.add('run');
   // one after the other, in this order
   const u=UNITS.find(u=>u.n===UNIT);
-  for(const f of['three.min.js','models.js','cities.js',...u.files,'play.js','run.js']){const s=document.createElement('script');s.src=f+(/^three/.test(f)?'':V_);s.async=false;document.body.append(s)}
+  for(const f of['three.min.js','models.js','cities.js',...u.files,'passport.js','play.js','run.js']){const s=document.createElement('script');s.src=f+(/^three/.test(f)?'':V_);s.async=false;document.body.append(s)}
 }else{
   const home=document.querySelector('#home');document.body.classList.add('board');home.hidden=false;
   const Z=t=>`<span class="zh" lang="zh-Hant-TW">${t}</span>`,stars=n=>`<span class="stars" role="img" aria-label="${n} of 3 stars">${'★'.repeat(n)}<span>${'★'.repeat(3-n)}</span></span>`;
